@@ -26,7 +26,7 @@
 <p><code>UserComfort</code> and <code>UserLighting</code> released their requests earlier, and the other ECUs no longer request PNCs, so both PNCs are back in <code class="term">COMM_PNC_NO_COMMUNICATION</code>. ComM then released <code>BodyCan</code> and <code>Eth</code>, and once the Door ECU, the Light ECU and the Head unit had stopped sending NM PDUs, body CAN and Ethernet went down to Bus-Sleep Mode on their own, by the same steps as drawn here for chassis CAN. The gateway has no <span class="term">NM coordinator</span> that would hold them: it uses the partial networking of NmIf, and in R25-11 an NmIf supports only one of the two (<a href="0003-the-example-ecu.html">lesson 3</a>). Only chassis CAN is still awake: ComM requests <code>ChassisCan</code> for <code>UserChassis</code>, and the Brake ECU has already stopped sending NM PDUs.</p>
 
 <h2>Try it</h2>
-<p>Choose the variant and step through. The third variant shows a gateway configured as an NM coordinator, which in R25-11 is possible only without partial networking in NmIf (lessons 37 and 38). The bands show the context: the runnable of the SWC, the main functions of EcuM, ComM, NmIf, CanNm and CanSM, and BswM's rule evaluation. The lanes of ComM, NmIf and BswM are drawn highlighted.</p>
+<p>Choose the variant and step through. The third variant shows a gateway configured as an NM coordinator, which in R25-11 is possible only without partial networking in NmIf (lessons 40 and 41). The bands show the context: the runnable of the SWC, the main functions of EcuM, ComM, NmIf, CanNm and CanSM, and BswM's rule evaluation. The lanes of ComM, NmIf and BswM are drawn highlighted.</p>
 <div class="variants no-print" role="group" aria-label="Variant">
 <button type="button" aria-pressed="true" data-v="sleep">RUN released: the ECU sleeps</button>
 <button type="button" aria-pressed="false" data-v="run">RUN still requested</button>
@@ -36,16 +36,16 @@
 
 <h2>The four phases</h2>
 <div class="cards">
-  <div class="card m-comm"><p class="tag">ComM · lessons 6, 7</p><h3>Release</h3><p>With no request left, <code>ChassisCan</code> enters <code class="term">COMM_FULL_COM_READY_SLEEP</code> and ComM calls <code class="term">Nm_NetworkRelease</code>. The bus does not stop yet; ComM has only stopped asking for it.</p></div>
-  <div class="card m-nm"><p class="tag">NmIf · lesson 19</p><h3>Passed on</h3><p>The gateway has no NM coordinator, so NmIf passes the release straight on with <code>CanNm_NetworkRelease</code>. Only a coordinator would hold the bus for a <span class="term">coordinated shutdown</span> (third variant, <a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 38</a>).</p></div>
-  <div class="card m-nm"><p class="tag">CanNm · lessons 13, 14</p><h3>Down through the NM states</h3><p><span class="term">Ready Sleep State</span> until the <span class="term">NM-Timeout Time</span> runs out, <span class="term">Prepare Bus-Sleep Mode</span> for the <span class="term">Wait Bus-Sleep Time</span>, then Bus-Sleep Mode. Each mode change reaches ComM through NmIf.</p></div>
-  <div class="card m-bswm"><p class="tag">ComM, CanSM, BswM, EcuM · lessons 21, 28–30</p><h3>Silent, off, asleep</h3><p>ComM goes through <code class="term">COMM_SILENT_COMMUNICATION</code> to <code class="term">COMM_NO_COMMUNICATION</code>, CanSM switches the hardware off, and a BswM rule calls <code class="term">EcuM_GoDownHaltPoll</code> once nothing needs the ECU any more.</p></div>
+  <div class="card m-comm"><p class="tag">ComM · lessons 9, 10</p><h3>Release</h3><p>With no request left, <code>ChassisCan</code> enters <code class="term">COMM_FULL_COM_READY_SLEEP</code> and ComM calls <code class="term">Nm_NetworkRelease</code>. The bus does not stop yet; ComM has only stopped asking for it.</p></div>
+  <div class="card m-nm"><p class="tag">NmIf · lesson 22</p><h3>Passed on</h3><p>The gateway has no NM coordinator, so NmIf passes the release straight on with <code>CanNm_NetworkRelease</code>. Only a coordinator would hold the bus for a <span class="term">coordinated shutdown</span> (third variant, <a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 41</a>).</p></div>
+  <div class="card m-nm"><p class="tag">CanNm · lessons 16, 17</p><h3>Down through the NM states</h3><p><span class="term">Ready Sleep State</span> until the <span class="term">NM-Timeout Time</span> runs out, <span class="term">Prepare Bus-Sleep Mode</span> for the <span class="term">Wait Bus-Sleep Time</span>, then Bus-Sleep Mode. Each mode change reaches ComM through NmIf.</p></div>
+  <div class="card m-bswm"><p class="tag">ComM, CanSM, BswM, EcuM · lessons 24, 31–33</p><h3>Silent, off, asleep</h3><p>ComM goes through <code class="term">COMM_SILENT_COMMUNICATION</code> to <code class="term">COMM_NO_COMMUNICATION</code>, CanSM switches the hardware off, and a BswM rule calls <code class="term">EcuM_GoDownHaltPoll</code> once nothing needs the ECU any more.</p></div>
 </div>
 
 <h2>Three buses, each on its own</h2>
-<p>Without an NM coordinator NmIf does not tie the buses together. Each bus goes down when ComM has released it and no other ECU on it sends NM PDUs any more, so the three reach Bus-Sleep Mode at different moments. The ECU sleeps only when the BswM rule sees all channels in <code class="term">COMM_NO_COMMUNICATION</code>. Body CAN differs in one detail: it uses partial networking, so CanSM leaves the transceiver with <span class="term">selective wakeup</span> armed (<a href="0043-selective-wakeup-in-the-transceiver.html">lesson 43</a>), ready for the next flow of <a href="0048-woken-by-another-ecu.html">lesson 48</a>.</p>
-<p>A gateway configured as an NM coordinator (third variant) holds the released buses instead until every bus of its cluster is ready to sleep, then releases each after its <span class="term">shutdown timer</span>: with the shutdown times of <a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 38</a> (global coordinator time 4 s) <code>Eth</code> at once, <code>BodyCan</code> after 0.5 s and <code>ChassisCan</code> after 1.5 s, so that all three reach Bus-Sleep Mode at about the same time.</p>
-<p>A request in the middle stops all this. If a ComM user asks for a channel before its bus sleeps, ComM calls <code class="term">Nm_NetworkRequest</code>, NmIf passes it on, and CanNm keeps or takes up sending NM PDUs (<a href="0013-the-cannm-states.html">lesson 13</a>). A bus that already sleeps is woken actively, as in <a href="0047-power-on-to-full-communication.html">lesson 47</a>. A coordinator would also abort a coordinated shutdown that has started (<a href="0039-nested-sub-buses-and-aborting-a-shutdown.html">lesson 39</a>).</p>
+<p>Without an NM coordinator NmIf does not tie the buses together. Each bus goes down when ComM has released it and no other ECU on it sends NM PDUs any more, so the three reach Bus-Sleep Mode at different moments. The ECU sleeps only when the BswM rule sees all channels in <code class="term">COMM_NO_COMMUNICATION</code>. Body CAN differs in one detail: it uses partial networking, so CanSM leaves the transceiver with <span class="term">selective wakeup</span> armed (<a href="0043-selective-wakeup-in-the-transceiver.html">lesson 46</a>), ready for the next flow of <a href="0048-woken-by-another-ecu.html">lesson 51</a>.</p>
+<p>A gateway configured as an NM coordinator (third variant) holds the released buses instead until every bus of its cluster is ready to sleep, then releases each after its <span class="term">shutdown timer</span>: with the shutdown times of <a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 41</a> (global coordinator time 4 s) <code>Eth</code> at once, <code>BodyCan</code> after 0.5 s and <code>ChassisCan</code> after 1.5 s, so that all three reach Bus-Sleep Mode at about the same time.</p>
+<p>A request in the middle stops all this. If a ComM user asks for a channel before its bus sleeps, ComM calls <code class="term">Nm_NetworkRequest</code>, NmIf passes it on, and CanNm keeps or takes up sending NM PDUs (<a href="0013-the-cannm-states.html">lesson 16</a>). A bus that already sleeps is woken actively, as in <a href="0047-power-on-to-full-communication.html">lesson 50</a>. A coordinator would also abort a coordinated shutdown that has started (<a href="0039-nested-sub-buses-and-aborting-a-shutdown.html">lesson 42</a>).</p>
 
 <h2>What the specification leaves to the integrator</h2>
 <ul>
@@ -55,7 +55,7 @@
 </ul>
 
 <div class="older">
-<p>The flow is the same in 4.4.0 and R20-11: the CanNm states, the ComM transitions and <code class="term">EcuM_GoDownHaltPoll</code> (new in 4.4.0). There NmIf had no partial networking of its own (it ran in CanNm and UdpNm), so the example gateway could also be an NM coordinator and shut the three buses down together, as in the third variant. One detail of the coordinator changed in R25-11: up to R24-11 a shutdown timer is started for every awake channel of the cluster, since R25-11 for every awake, actively coordinated one; for the third variant, whose channels are all actively coordinated, that makes no difference. Up to 4.3.1 BswM started the sleep with <code>EcuM_GoHalt</code> or <code>EcuM_GoPoll</code> instead; with EcuM Fixed, EcuM itself decided when to leave RUN (<a href="0051-ecum-fixed.html">lesson 51</a>).</p>
+<p>The flow is the same in 4.4.0 and R20-11: the CanNm states, the ComM transitions and <code class="term">EcuM_GoDownHaltPoll</code> (new in 4.4.0). There NmIf had no partial networking of its own (it ran in CanNm and UdpNm), so the example gateway could also be an NM coordinator and shut the three buses down together, as in the third variant. One detail of the coordinator changed in R25-11: up to R24-11 a shutdown timer is started for every awake channel of the cluster, since R25-11 for every awake, actively coordinated one; for the third variant, whose channels are all actively coordinated, that makes no difference. Up to 4.3.1 BswM started the sleep with <code>EcuM_GoHalt</code> or <code>EcuM_GoPoll</code> instead; with EcuM Fixed, EcuM itself decided when to leave RUN (<a href="0051-ecum-fixed.html">lesson 55</a>).</p>
 </div>
 
 <div class="note">
@@ -82,7 +82,7 @@ const pad = (steps) => steps.map((s) => s.note ? Object.assign({}, s, { note: s.
 
 const releaseRun = [
   { ctx: 'BodyControl runnable (task)', from: 'SWC', to: 'EcuM', call: 'EcuM_ReleaseRUN(<EcuM user>) via RTE',
-    text: '<code>BodyControl</code> is done with its work and releases its RUN request (<a href="0028-run-and-post-run-requests.html">lesson 28</a>). It was the last one.' },
+    text: '<code>BodyControl</code> is done with its work and releases its RUN request (<a href="0028-run-and-post-run-requests.html">lesson 31</a>). It was the last one.' },
   { ctx: 'EcuM_MainFunction', from: 'EcuM', to: 'BswM', call: 'BswM_EcuM_RequestedState(ECUM_STATE_RUN, ECUM_RUNSTATUS_RELEASED)',
     text: 'EcuM arbitrates RUN requests in its main function and tells BswM that the last one is released. BswM\'s sleep rule is not true yet: the buses are still awake.' }
 ];
@@ -93,7 +93,7 @@ const head = [
   { from: 'RTE', to: 'ComM', call: 'ComM_RequestComMode(UserChassis, COMM_NO_COMMUNICATION)',
     text: 'ComM stores the request and returns E_OK. UserChassis was the last user with a request.' },
   { ctx: 'ComM_MainFunction_ChassisCan', from: 'ComM', note: 'ChassisCan: COMM_FULL_COM_NETWORK_REQUESTED → COMM_FULL_COM_READY_SLEEP',
-    text: 'No user and no Dcm request is left on the channel, and the NM variant is FULL, so ComM switches to COMM_FULL_COM_READY_SLEEP (<a href="0007-network-requested-and-ready-sleep.html">lesson 7</a>) ...' },
+    text: 'No user and no Dcm request is left on the channel, and the NM variant is FULL, so ComM switches to COMM_FULL_COM_READY_SLEEP (<a href="0007-network-requested-and-ready-sleep.html">lesson 10</a>) ...' },
   { from: 'ComM', to: 'NmIf', call: 'Nm_NetworkRelease(ChassisCan)',
     text: '... and releases the network.' }
 ];
@@ -103,11 +103,11 @@ const releasePn = [
 ];
 const releaseCoord = [
   { from: 'NmIf', note: 'ChassisCan is coordinated: release held',
-    text: 'In this variant the gateway is an NM coordinator, configured without partial networking in NmIf (<a href="0037-coordinating-several-buses.html">lesson 37</a>). ChassisCan is a coordinated channel, so NmIf does not pass the release on. BodyCan and Eth were released by ComM earlier, but the coordinator still holds them, and every bus NM has reported a Remote Sleep Indication.' },
+    text: 'In this variant the gateway is an NM coordinator, configured without partial networking in NmIf (<a href="0037-coordinating-several-buses.html">lesson 40</a>). ChassisCan is a coordinated channel, so NmIf does not pass the release on. BodyCan and Eth were released by ComM earlier, but the coordinator still holds them, and every bus NM has reported a Remote Sleep Indication.' },
   { from: 'NmIf', note: 'all buses released by ComM and remote sleep → coordinated shutdown starts',
     text: 'Now every bus of the cluster is ready to sleep: released by ComM, and no other ECU requests it. The cluster has no synchronizing network, so the coordinator starts the coordinated shutdown at once.' },
   { ctx: 'Nm_MainFunction', from: 'NmIf', note: 'shutdown timers: Eth 0 s · BodyCan 0.5 s · ChassisCan 1.5 s',
-    text: 'One shutdown timer per awake bus, global coordinator time minus the shutdown time of the bus (<a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 38</a>). Eth and BodyCan are released first, by the same two calls as below.' },
+    text: 'One shutdown timer per awake bus, global coordinator time minus the shutdown time of the bus (<a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 41</a>). Eth and BodyCan are released first, by the same two calls as below.' },
   { from: 'NmIf', to: 'CanNm', call: 'CanNm_RequestBusSynchronization(ChassisCan)',
     text: 'The timer of ChassisCan expires. NmIf first asks CanNm for a bus synchronization ...' },
   { from: 'NmIf', to: 'CanNm', call: 'CanNm_NetworkRelease(ChassisCan)',
@@ -115,7 +115,7 @@ const releaseCoord = [
 ];
 const tail = (coord) => [
   { ctx: 'CanNm_MainFunction', from: 'CanNm', note: 'Normal Operation State → Ready Sleep State: no more NM PDUs',
-    text: 'The network is released in the Normal Operation State, so CanNm enters the Ready Sleep State and stops sending NM PDUs (<a href="0013-the-cannm-states.html">lesson 13</a>).' },
+    text: 'The network is released in the Normal Operation State, so CanNm enters the Ready Sleep State and stops sending NM PDUs (<a href="0013-the-cannm-states.html">lesson 16</a>).' },
   { from: 'CanNm', note: 'NM-Timeout Time over → Prepare Bus-Sleep Mode',
     text: 'Nobody sends any more, so the NM-Timeout Timer is not restarted. When it expires in the Ready Sleep State, CanNm enters Prepare Bus-Sleep Mode.' },
   { from: 'CanNm', to: 'NmIf', call: 'Nm_PrepareBusSleepMode(ChassisCan)',
@@ -135,7 +135,7 @@ const tail = (coord) => [
   { ctx: 'ComM: mode indication', from: 'ComM', to: 'BswM', call: 'BswM_ComM_CurrentMode(ChassisCan, COMM_SILENT_COMMUNICATION)',
     text: 'ComM passes the mode on to BswM, to the user port <code>UM_UserChassis</code> and to Dcm with <code class="term">Dcm_ComM_SilentComModeEntered</code>.' },
   { ctx: 'BswM rule evaluation', from: 'BswM', to: 'COM', call: 'Com_IpduGroupStop(<I-PDU groups of chassis CAN>)',
-    text: 'A rule on "ChassisCan in silent or no communication" stops the I-PDU groups of chassis CAN (<a href="0009-communication-allowed-and-bswm.html">lesson 9</a>). The rule is the integrator\'s.' },
+    text: 'A rule on "ChassisCan in silent or no communication" stops the I-PDU groups of chassis CAN (<a href="0009-communication-allowed-and-bswm.html">lesson 12</a>). The rule is the integrator\'s.' },
   { ctx: 'CanNm_MainFunction', from: 'CanNm', note: 'Wait Bus-Sleep Time over → Bus-Sleep Mode',
     text: 'After the Wait Bus-Sleep Time, CanNm enters Bus-Sleep Mode.' },
   { from: 'CanNm', to: 'NmIf', call: 'Nm_BusSleepMode(ChassisCan)',
@@ -147,7 +147,7 @@ const tail = (coord) => [
   { from: 'ComM', to: 'CanSM', call: 'CanSM_RequestComMode(ChassisCan, COMM_NO_COMMUNICATION)',
     text: 'Entering no communication, ComM requests that mode from CanSM.' },
   { ctx: 'CanSM_MainFunction', from: 'CanSM', to: 'BswM', call: 'BswM_CanSM_CurrentState(ChassisCan, CANSM_BSWM_NO_COMMUNICATION)',
-    text: 'On the way to CANSM_BSM_S_NOCOM CanSM first tells BswM (<a href="0021-cansm-the-state-machine.html">lesson 21</a>).' },
+    text: 'On the way to CANSM_BSM_S_NOCOM CanSM first tells BswM (<a href="0021-cansm-the-state-machine.html">lesson 24</a>).' },
   { from: 'CanSM', to: 'CanIf', call: 'CanIf_SetControllerMode(1, CAN_CS_STOPPED)',
     text: 'Chassis CAN has no partial networking, so CanSM takes the steps without it: controller stopped ...' },
   { from: 'CanSM', to: 'CanIf', call: 'CanIf_SetControllerMode(1, CAN_CS_SLEEP)',
@@ -167,20 +167,20 @@ const sleepEnd = [
   { from: 'BswM', to: 'ComM', call: 'ComM_CommunicationAllowed(ChassisCan, FALSE)',
     text: 'A typical action list first forbids communication on the channels, so that nothing starts them before the next validated wakeup.' },
   { from: 'BswM', to: 'EcuM', call: 'EcuM_SelectShutdownTarget(ECUM_STATE_SLEEP, <sleep mode>)',
-    text: 'It selects the shutdown target SLEEP with a sleep mode whose wakeup sources include <code>ECUM_WKSOURCE_BODYCAN</code> (<a href="0029-shutdown-targets.html">lesson 29</a>) ...' },
+    text: 'It selects the shutdown target SLEEP with a sleep mode whose wakeup sources include <code>ECUM_WKSOURCE_BODYCAN</code> (<a href="0029-shutdown-targets.html">lesson 32</a>) ...' },
   { from: 'BswM', to: 'EcuM', call: 'EcuM_GoDownHaltPoll(<user>)',
     text: '... and starts the sleep.' },
   { ctx: 'GoSleep sequence', from: 'EcuM', to: 'BswM', call: 'BswM_EcuM_CurrentWakeup(sources, ECUM_WKSTATUS_NONE)',
     text: 'EcuM resets the wakeup states reported to BswM ...' },
   { from: 'EcuM', note: 'EcuM_EnableWakeupSources, then HALT',
-    text: '... arms the wakeup sources with the integrator\'s callout, locks the scheduler and halts the microcontroller (<a href="0030-sleep-halt-and-poll.html">lesson 30</a>). The gateway sleeps until the next wakeup.' }
+    text: '... arms the wakeup sources with the integrator\'s callout, locks the scheduler and halts the microcontroller (<a href="0030-sleep-halt-and-poll.html">lesson 33</a>). The gateway sleeps until the next wakeup.' }
 ];
 const sleep = releaseRun.concat(common, sleepEnd);
 const coord = releaseRun.concat(head, releaseCoord, tail(true), sleepEnd);
 
 const run = common.concat([
   { ctx: 'BswM rule evaluation', from: 'BswM', note: 'rule: all channels COMM_NO_COMMUNICATION, RUN still requested → false',
-    text: 'All buses sleep, but an EcuM user still holds a RUN request. The sleep rule stays false: the ECU stays in the UP phase with its buses asleep. A new ComM request now would wake a bus actively, as in lesson 47.' },
+    text: 'All buses sleep, but an EcuM user still holds a RUN request. The sleep rule stays false: the ECU stays in the UP phase with its buses asleep. A new ComM request now would wake a bus actively, as in lesson 50.' },
   { ctx: 'BodyControl runnable (task)', from: 'SWC', to: 'EcuM', call: 'EcuM_ReleaseRUN(<EcuM user>) via RTE',
     text: 'Later the SWC finishes and releases RUN.' },
   { ctx: 'EcuM_MainFunction', from: 'EcuM', to: 'BswM', call: 'BswM_EcuM_RequestedState(ECUM_STATE_RUN, ECUM_RUNSTATUS_RELEASED)',

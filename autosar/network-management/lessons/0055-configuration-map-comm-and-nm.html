@@ -86,7 +86,7 @@ table.cfg tr.hit td.n { background: var(--warn-soft); }
 </ul></li>
 </ul></li>
 </ul>
-<p>Some rules in the definitions are worth knowing. <code>ComMNmVariant</code> must be <code>NONE</code> on a channel whose <code>ComMBusType</code> is <code>COMM_BUS_TYPE_INTERNAL</code>, <code>LIGHT</code> on a managed channel and <code>FULL</code> on a managing channel (<code>ECUC_ComM_00568</code>). A <code>ComMPncId</code> lies between 8 and 511 (<code>ECUC_ComM_00874</code>); together with the bit vector offset it decides in which byte and bit of the NM PDU a <span class="term">PNC</span> is carried (lesson 57).</p>
+<p>Some rules in the definitions are worth knowing. <code>ComMNmVariant</code> must be <code>NONE</code> on a channel whose <code>ComMBusType</code> is <code>COMM_BUS_TYPE_INTERNAL</code>, <code>LIGHT</code> on a managed channel and <code>FULL</code> on a managing channel (<code>ECUC_ComM_00568</code>). A <code>ComMPncId</code> lies between 8 and 511 (<code>ECUC_ComM_00874</code>); together with the bit vector offset it decides in which byte and bit of the NM PDU a <span class="term">PNC</span> is carried (lesson 61).</p>
 <p>New in R25-11: <code>ComMPncEnabled</code> is a parameter of each <code>ComMChannel</code> (<code>ECUC_ComM_00901</code>). Partial networking is now switched on per channel, not once for the whole configuration set.</p>
 
 <h2>NmIf</h2>
@@ -104,7 +104,7 @@ table.cfg tr.hit td.n { background: var(--warn-soft); }
 <p><code>NmStandardBusType</code> names the bus NM: <code>NM_BUSNM_CANNM</code>, <code>NM_BUSNM_UDPNM</code>, <code>NM_BUSNM_FRNM</code>, <code>NM_BUSNM_J1939NM</code> or <code>NM_BUSNM_LOCALNM</code>. The last one is allowed only on a <span class="term">coordinated channel</span>, that is a channel with an <code>NmCoordClusterIndex</code> (<code>ECUC_Nm_00220</code>).</p>
 
 <h2>CanNm and UdpNm</h2>
-<p><code>CanNmGlobalConfig</code> holds the feature switches (<span class="term">passive mode</span>, <span class="term">bus load reduction</span>, <span class="term">communication control</span>, partial networking with <code>CanNmGlobalPnSupport</code>) and the main function period. Each <code>CanNmChannelConfig</code> holds the timers, the node identifier, the positions of the system bytes and the PDUs. The timers of lesson 14 are configuration parameters one to one:</p>
+<p><code>CanNmGlobalConfig</code> holds the feature switches (<span class="term">passive mode</span>, <span class="term">bus load reduction</span>, <span class="term">communication control</span>, partial networking with <code>CanNmGlobalPnSupport</code>) and the main function period. Each <code>CanNmChannelConfig</code> holds the timers, the node identifier, the positions of the system bytes and the PDUs. The timers of lesson 17 are configuration parameters one to one:</p>
 <div class="table-wrap">
 <table class="data">
 <thead><tr><th>Timing parameter</th><th>CanNm parameter</th><th>Requirement</th></tr></thead>
@@ -117,7 +117,7 @@ table.cfg tr.hit td.n { background: var(--warn-soft); }
 </tbody>
 </table>
 </div>
-<p>The positions of the <span class="term">Source Node Identifier</span> and the <span class="term">Control Bit Vector</span> are enumerations: <code>CanNmPduNidPosition</code> and <code>CanNmPduCbvPosition</code> each take <code>CANNM_PDU_BYTE_0</code>, <code>CANNM_PDU_BYTE_1</code> or <code>CANNM_PDU_OFF</code>. They may not use the same byte, and with <span class="term">node detection</span> switched on the Control Bit Vector may not be off (<code>ECUC_CanNm_00026</code>). Lesson 57 shows the bytes and bits.</p>
+<p>The positions of the <span class="term">Source Node Identifier</span> and the <span class="term">Control Bit Vector</span> are enumerations: <code>CanNmPduNidPosition</code> and <code>CanNmPduCbvPosition</code> each take <code>CANNM_PDU_BYTE_0</code>, <code>CANNM_PDU_BYTE_1</code> or <code>CANNM_PDU_OFF</code>. They may not use the same byte, and with <span class="term">node detection</span> switched on the Control Bit Vector may not be off (<code>ECUC_CanNm_00026</code>). Lesson 61 shows the bytes and bits.</p>
 <p><span class="term">UdpNm</span> is configured the same way, with <code>UdpNm</code> in place of <code>CanNm</code>. The differences are small: UdpNm has no bus load reduction parameters, its main function period is set per channel (<code>UdpNmMainFunctionPeriod</code> in <code>UdpNmChannelConfig</code>), its node identifier is optional (<code>UdpNmNodeId</code>, multiplicity <code>0..1</code>), its <code>UdpNmRemoteSleepIndTime</code> is mandatory, and <code>UdpNmGlobalConfig</code> holds the number of channels (<code>UdpNmNumberOfChannels</code>).</p>
 
 <h2>The example ECU in configuration</h2>
@@ -170,7 +170,7 @@ table.cfg tr.hit td.n { background: var(--warn-soft); }
 <div class="older">
 <p>In R24-11 and earlier, <code>ComMPncEnabled</code> (then <code>ECUC_ComM_00878</code>) was a parameter of <code>ComMConfigSet</code>: one switch for all channels. R25-11 moves it into <code>ComMChannel</code> as <code>ECUC_ComM_00901</code>.</p>
 <p>In 4.4.0 and R20-11 the PNC bit vector was configured in the bus NM: <code>CanNmPnInfo</code> in <code>CanNmGlobalConfig</code> with <code>CanNmPnInfoOffset</code>, <code>CanNmPnInfoLength</code> and <code>CanNmPnFilterMaskByte</code>, plus <code>CanNmPnResetTime</code>, <code>CanNmPnEiraCalcEnabled</code> and <code>CanNmPnEraCalcEnabled</code> (the same with <code>UdpNm</code> names). R21-11 added <code>NmPncBitVectorOffset</code>, <code>NmPncBitVectorLength</code>, <code>NmPnResetTime</code>, <code>NmPnEnabled</code> and <code>NmPnFilterMaskByte</code> to NmIf as draft and marked the CanNm and UdpNm parameters obsolete; R22-11 removed them from CanNm and UdpNm.</p>
-<p>Up to R21-11, <code>ComMPnc</code> had <code>ComMPncComSignal</code> containers that referenced the COM signals carrying EIRA and ERA (lesson 53); R22-11 removed them. In 4.4.0 <code>CanNmWaitBusSleepTime</code> and <code>UdpNmNodeId</code> were mandatory (multiplicity <code>1</code>), and <code>ComMManageReference</code> could exist only once per channel (<code>0..1</code>; <code>0..*</code> since R21-11).</p>
+<p>Up to R21-11, <code>ComMPnc</code> had <code>ComMPncComSignal</code> containers that referenced the COM signals carrying EIRA and ERA (lesson 57); R22-11 removed them. In 4.4.0 <code>CanNmWaitBusSleepTime</code> and <code>UdpNmNodeId</code> were mandatory (multiplicity <code>1</code>), and <code>ComMManageReference</code> could exist only once per channel (<code>0..1</code>; <code>0..*</code> since R21-11).</p>
 </div>
 
 <div class="note">

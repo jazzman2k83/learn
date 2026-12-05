@@ -80,7 +80,7 @@
 <path d="M300 150 L300 100 L160 100 L160 148" class="d-ln dash" marker-end="url(#ar)"/>
 <text x="230" y="94" class="d-s d-c">mode switch: RUN, POST_RUN, …</text>
 <path d="M545 190 L545 215 L330 215 L330 192" class="d-ln" marker-end="url(#ar)"/>
-<text x="440" y="226" class="d-s d-c">EcuM_GoDownHaltPoll (lesson 29)</text>
+<text x="440" y="226" class="d-s d-c">EcuM_GoDownHaltPoll (lesson 32)</text>
 <text x="545" y="40" class="d-s d-c">rules decide</text>
 <text x="545" y="54" class="d-s d-c">when to go down</text>
 </svg>
@@ -90,7 +90,7 @@
 
 <h2>A RUN request does not stop a shutdown</h2>
 <p>In <span class="term">EcuM Flex</span>, EcuM has no state machine of its own for RUN and POST_RUN: it relies on the state transitions BswM makes and does not request a state itself. A RUN request is therefore information for BswM's rules, not a lock. When an action list calls <code class="term">EcuM_GoDownHaltPoll</code> (the call that takes the ECU to its <span class="term">shutdown target</span>, the place it goes when it stops: off, reset or sleep), EcuM goes down. The specification defines no check of open RUN requests in that call. Whether open requests hold off a shutdown is decided only by how the BswM rules are written.</p>
-<p>This is the main difference from <span class="term">EcuM Fixed</span> (the older EcuM variant with its own fixed state machine, lesson 51), where the RUN requests held the ECU in its RUN state until the last one was released.</p>
+<p>This is the main difference from <span class="term">EcuM Fixed</span> (the older EcuM variant with its own fixed state machine, lesson 55), where the RUN requests held the ECU in its RUN state until the last one was released.</p>
 
 <h2>Try it</h2>
 <p>Place and release requests for the two users and watch what EcuM reports. The BswM rules here are an example (an integrator writes the real ones): RUN released → <code>POST_RUN</code>; POST_RUN released → shut down; a new request while in <code>POST_RUN</code> → back to <code>RUN</code>. Each click is handled at once; in the ECU, EcuM evaluates the requests in its next main function.</p>

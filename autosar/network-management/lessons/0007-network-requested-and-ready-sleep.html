@@ -17,13 +17,13 @@
 <h1>Network requested and ready sleep</h1>
 <p class="lede">Inside <code class="term">COMM_FULL_COMMUNICATION</code>, <span class="term">ComM</span> only decides whether this ECU still needs the bus. Whether the bus stays awake is decided together with the other ECUs, by <span class="term">network management</span>.</p>
 
-<p>Lesson 6 introduced the two sub-states of full communication. This lesson looks at the line between them: what keeps a <span class="term">channel</span> in <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code>, what happens in <code class="term">COMM_FULL_COM_READY_SLEEP</code>, and why the bus can stay awake long after the last <span class="term">ComM user</span> has let go.</p>
+<p>Lesson 9 introduced the two sub-states of full communication. This lesson looks at the line between them: what keeps a <span class="term">channel</span> in <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code>, what happens in <code class="term">COMM_FULL_COM_READY_SLEEP</code>, and why the bus can stay awake long after the last <span class="term">ComM user</span> has let go.</p>
 
 <h2>What keeps a channel in network requested</h2>
 <p>The channel stays in <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code> as long as at least one of these holds:</p>
 <div class="cards">
   <div class="card m-app"><p class="tag">a ComM user</p><h3>A user requests full communication</h3><p>On the example ECU, <code>UserChassis</code> of the SWC <code>BodyControl</code> requests <code>ChassisCan</code>. Several users of one channel are combined: the highest request wins.</p></div>
-  <div class="card m-dcm"><p class="tag">diagnostics</p><h3>Dcm reports active diagnostics</h3><p><span class="term">Dcm</span> is not a ComM user. It tells ComM with <code class="term">ComM_DCM_ActiveDiagnostic</code> (Dcm's report that a diagnostic session needs the channel; lesson 10) that a tester is talking to the ECU.</p></div>
+  <div class="card m-dcm"><p class="tag">diagnostics</p><h3>Dcm reports active diagnostics</h3><p><span class="term">Dcm</span> is not a ComM user. It tells ComM with <code class="term">ComM_DCM_ActiveDiagnostic</code> (Dcm's report that a diagnostic session needs the channel; lesson 13) that a tester is talking to the ECU.</p></div>
   <div class="card m-comm"><p class="tag">only without network management</p><h3>A minimum time has not passed</h3><p>On a channel where ComM does not use network management, ComM keeps the channel requested for a configured minimum time after it was entered.</p></div>
 </div>
 <p>On entering this sub-state, ComM asks network management to keep the bus awake for this ECU. Nothing else in ComM does that: a request of a user only reaches the bus through this sub-state.</p>
@@ -73,8 +73,8 @@
 <h2>The minimum full-communication time</h2>
 <p>Right after a wakeup or a power-on, the ECU may need a moment before its applications send their first requests. If the channel fell back to sleep in that moment, it would toggle between no and full communication. Two mechanisms prevent this:</p>
 <ul>
-<li>On a channel with network management, network management itself keeps the bus awake for a minimum time after it starts (lesson 13 shows the state that does this). ComM needs no timer of its own there.</li>
-<li>On a channel where ComM does not use network management (lesson 8 shows these variants), ComM starts a timer when it enters <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code> and keeps the channel there until the timer has expired, even without any request.</li>
+<li>On a channel with network management, network management itself keeps the bus awake for a minimum time after it starts (lesson 16 shows the state that does this). ComM needs no timer of its own there.</li>
+<li>On a channel where ComM does not use network management (lesson 11 shows these variants), ComM starts a timer when it enters <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code> and keeps the channel there until the timer has expired, even without any request.</li>
 </ul>
 
 <h2>Try it</h2>

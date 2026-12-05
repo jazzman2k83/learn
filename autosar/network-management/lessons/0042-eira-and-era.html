@@ -37,7 +37,7 @@ table.arr .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; bac
 <h1>EIRA and ERA</h1>
 <p class="lede">The PNC bits that arrive in <span class="term">NM PDU</span>s are not handed to ComM one by one. <span class="term">NmIf</span> filters them, collects them into two kinds of bit vector, and lets each bit drop back to 0 only when nobody has repeated it for a while.</p>
 
-<p>Lesson 41 used the EIRA bit of a PNC as the trigger that moves the <span class="term">PNC state machine</span>. This lesson shows where that bit comes from: the filter, the two arrays, the timers behind each bit, and the two calls to ComM.</p>
+<p>Lesson 44 used the EIRA bit of a PNC as the trigger that moves the <span class="term">PNC state machine</span>. This lesson shows where that bit comes from: the filter, the two arrays, the timers behind each bit, and the two calls to ComM.</p>
 
 <h2>Only the relevant bits count</h2>
 <p>When <span class="term">CanNm</span> or <span class="term">UdpNm</span> receives an NM PDU with the <span class="term">Partial Network Information Bit</span> set, it takes the <span class="term">PNC bit vector</span> out of the PDU and passes it to NmIf with <code class="term">Nm_PncBitVectorRxIndication</code> (the bus NM hands NmIf the PNC bit vector of a received NM PDU and learns whether it held a relevant request). NmIf first applies the <span class="term">PNC filter mask</span> (per NM channel, one mask byte per byte of the PNC bit vector: only the PNC bits set to 1 in the mask are relevant for this ECU). A received bit counts only where the mask has a 1.</p>
@@ -52,13 +52,13 @@ table.arr .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; bac
 </tbody>
 </table>
 </div>
-<p>NmIf tells the bus NM whether a relevant request was found. If not, CanNm drops the NM PDU from further handling: it does not restart the <span class="term">NM-Timeout Timer</span>, so traffic for other PNCs does not keep this ECU awake. Two exceptions keep every NM PDU relevant: the channel is configured to stay awake on all NM PDUs (useful for a gateway), or the transceiver has not yet confirmed that its partial networking works (lesson 43).</p>
+<p>NmIf tells the bus NM whether a relevant request was found. If not, CanNm drops the NM PDU from further handling: it does not restart the <span class="term">NM-Timeout Timer</span>, so traffic for other PNCs does not keep this ECU awake. Two exceptions keep every NM PDU relevant: the channel is configured to stay awake on all NM PDUs (useful for a gateway), or the transceiver has not yet confirmed that its partial networking works (lesson 46).</p>
 
 <h2>Two arrays</h2>
 <p>From the relevant bits NmIf builds two kinds of PNC bit vector. Each can be switched on by configuration on its own.</p>
 <div class="cards">
   <div class="card m-nm"><p class="tag">one for the whole ECU</p><h3>EIRA</h3><p>The <span class="term">EIRA</span> (External and Internal Request Array: one bit per PNC, 1 while any ECU on any channel, this one included, requests the PNC) combines all channels. A bit is set by a relevant bit received on any channel, and by a relevant bit this ECU sends itself. Every ECU with partial networking needs it: it drives the PNC state machine.</p></div>
-  <div class="card m-nm"><p class="tag">one per channel</p><h3>ERA</h3><p>The <span class="term">ERA</span> (External Request Array: one bit per PNC and channel, 1 while another ECU on that channel requests the PNC) holds only what was received, separately for each channel. Only a <span class="term">PNC gateway</span> (an ECU that forwards PNC requests from one channel to others, lesson 44) needs it, because it must know where a request came from.</p></div>
+  <div class="card m-nm"><p class="tag">one per channel</p><h3>ERA</h3><p>The <span class="term">ERA</span> (External Request Array: one bit per PNC and channel, 1 while another ECU on that channel requests the PNC) holds only what was received, separately for each channel. Only a <span class="term">PNC gateway</span> (an ECU that forwards PNC requests from one channel to others, lesson 47) needs it, because it must know where a request came from.</p></div>
 </div>
 <p>The ECU's own requests reach the EIRA on the way out (they pass the same <span class="term">PNC filter mask</span>). ComM passes the <span class="term">IRA</span> of each channel with <code class="term">Nm_UpdateIRA</code>, and NmIf stores it unfiltered. Each time CanNm or UdpNm sends an NM PDU, it fetches the internal requests with <code class="term">Nm_PncBitVectorTxIndication</code> (the bus NM fetches the PNC bits this ECU requests on the channel, just before it sends an NM PDU) and copies them into the PDU. The bits of that vector that pass the channel's filter mask are stored in the EIRA as requested. They never enter an ERA: an ERA is external only.</p>
 
@@ -126,13 +126,13 @@ table.arr .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; bac
 <h2>Reporting to ComM</h2>
 <p>NmIf calls ComM only when a bit changes, in either direction:</p>
 <ul>
-<li><code class="term">ComM_Nm_UpdateEIRA</code>(EIRA): the whole EIRA as a PNC bit vector. ComM copies it into its own <span class="term">EIRA</span>; the <span class="term">PNC state machine</span>s react in the next ComM <span class="term">main function</span> (lesson 41).</li>
-<li><code class="term">ComM_Nm_UpdateERA</code>(channel, ERA): the ERA of one channel. ComM keeps one <span class="term">ERA</span> per channel and uses it only when it is a <span class="term">PNC gateway</span> and the channel has a gateway type (lesson 44).</li>
+<li><code class="term">ComM_Nm_UpdateEIRA</code>(EIRA): the whole EIRA as a PNC bit vector. ComM copies it into its own <span class="term">EIRA</span>; the <span class="term">PNC state machine</span>s react in the next ComM <span class="term">main function</span> (lesson 44).</li>
+<li><code class="term">ComM_Nm_UpdateERA</code>(channel, ERA): the ERA of one channel. ComM keeps one <span class="term">ERA</span> per channel and uses it only when it is a <span class="term">PNC gateway</span> and the channel has a gateway type (lesson 47).</li>
 </ul>
 <p>In each ComM main function of a channel with PNCs, the requests are handled in this order: ComM users mapped to PNCs of the channel, ComM users mapped to the channel, the ERA (on a PNC gateway), and last the EIRA.</p>
 
 <h2>Try it</h2>
-<p>The NM PDUs below arrive at the gateway on body CAN and Ethernet. Switch requests on and off and watch the filter, the arrays and their reset timers. Times are scaled: every ECU sends an NM PDU once per second while it requests something, the PNC reset time is 2.5 s, and the NmIf main function runs every 0.1 s. Here ComM only passes on the request of <code>UserComfort</code>; the gateway's forwarding comes in lesson 44.</p>
+<p>The NM PDUs below arrive at the gateway on body CAN and Ethernet. Switch requests on and off and watch the filter, the arrays and their reset timers. Times are scaled: every ECU sends an NM PDU once per second while it requests something, the PNC reset time is 2.5 s, and the NmIf main function runs every 0.1 s. Here ComM only passes on the request of <code>UserComfort</code>; the gateway's forwarding comes in lesson 47.</p>
 <div class="panel no-print" id="sim">
 <div class="drive" id="drive"></div>
 <div class="table-wrap">
@@ -148,7 +148,7 @@ table.arr .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; bac
 </div>
 
 <div class="older">
-<p>Up to R20-11 NmIf took no part in this. CanNm and UdpNm each had their own filter mask, EIRA, ERA and reset timers, and passed changed EIRA and ERA values up as I-PDUs through the PduR to COM, where ComM read them as COM signals. R21-11 moved the aggregation into NmIf (as draft, with <code>Nm_UpdateIRA</code>, <code>ComM_Nm_UpdateEIRA</code> and <code>ComM_Nm_UpdateERA</code>), and R22-11 removed the COM path. Lesson 53 shows the older way. The rules themselves (filter, one EIRA timer per PNC, one ERA timer per PNC and channel) are the same.</p>
+<p>Up to R20-11 NmIf took no part in this. CanNm and UdpNm each had their own filter mask, EIRA, ERA and reset timers, and passed changed EIRA and ERA values up as I-PDUs through the PduR to COM, where ComM read them as COM signals. R21-11 moved the aggregation into NmIf (as draft, with <code>Nm_UpdateIRA</code>, <code>ComM_Nm_UpdateEIRA</code> and <code>ComM_Nm_UpdateERA</code>), and R22-11 removed the COM path. Lesson 57 shows the older way. The rules themselves (filter, one EIRA timer per PNC, one ERA timer per PNC and channel) are the same.</p>
 </div>
 
 <div class="note">

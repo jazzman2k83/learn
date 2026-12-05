@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- learn-hub --><script src="../../../assets/hub.js"></script><link rel="stylesheet" href="../../../assets/hub-course.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From a function call to a port · Network Management</title>
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+pre.code { font-family: var(--mono); font-size: 0.8rem; line-height: 1.45; background: var(--head); border: 1px solid var(--rule); padding: 0.6rem 0.8rem; overflow-x: auto; margin: 0.6rem 0 1rem; white-space: pre; }
+pre.code .c { color: var(--muted); }
+pre.code .hl { background: var(--good-soft); }
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+@media (max-width: 44rem) { .twocol { grid-template-columns: 1fr; } }
+.twocol > div { min-width: 0; }
+.twocol h3 { font-family: var(--sans); font-size: 0.85rem; margin: 0.2rem 0 0; }
+.where { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0 0 0.8rem; }
+@media (max-width: 40rem) { .where { grid-template-columns: 1fr; } }
+.where button { width: 100%; text-align: left; padding: 0.5rem 0.7rem; line-height: 1.35; }
+.where button small { display: block; font-size: 0.72rem; color: var(--muted); }
+.where button[aria-pressed="true"] small { color: var(--on-brand); }
+.where button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.panel h3 { font-family: var(--sans); font-size: 0.8rem; margin: 0.4rem 0 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<nav class="learn-bar" aria-label="Course navigation"><a class="learn-home" href="../../../index.html">&larr; All courses</a><a class="learn-course" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><a class="learn-changes" href="../changes.html">What's new</a><button type="button" class="learn-theme" data-learn-theme>&#9790;</button></nav>
+<header class="topbar"><a class="brand" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><button type="button" class="theme-toggle" data-theme-toggle>☾ Dark</button></header>
+<main>
+
+<p class="kicker" data-kicker>Network Management</p>
+<h1>From a function call to a port</h1>
+<p class="lede">Inside the basic software, a module calls another one directly: <code>ComM_RequestComMode(user, mode)</code>, and that is it. An <span class="term">SWC</span> never does this. It calls into one of its own connection points, and the <span class="term">RTE</span> decides what that call turns into.</p>
+
+<p>This lesson and the next two are for readers who know the BSW as plain C functions and have not yet worked above the RTE. This one explains why the SWC side is built differently, and the few words you need for it. Lesson 5 shows the three ways SWCs talk through the RTE; lesson 6 shows what happens when the other side is a BSW module such as ComM.</p>
+
+<h2>The call you already know</h2>
+<p>Between BSW modules, a call is an ordinary C function call. CanSM includes the header of ComM and calls its function by name; the arguments are numbers from the configuration, which both modules know because they are configured for the same ECU.</p>
+<pre class="code"><span class="c">/* inside CanSM: body CAN has reached full communication */</span>
+#include "ComM_BusSM.h"
+ComM_CanSM_ModeIndication(BodyCan, COMM_FULL_COMMUNICATION);</pre>
+<p>The caller knows three things here: which module it calls, the name of the function, and the handle values to pass (<code>BodyCan</code> is a network handle of this ECU's ComM configuration). For a BSW module that is fine: it is written for one layer of one ECU.</p>
+
+<h2>Why an SWC does not call like that</h2>
+<p>An SWC is application software. It is written once and then placed on an ECU, sometimes on another ECU in the next vehicle project, sometimes split across cores of one ECU. When the SWC is written, nobody knows yet:</p>
+<ul>
+<li><strong>who answers</strong>: another SWC, or a BSW module such as ComM or EcuM;</li>
+<li><strong>where it runs</strong>: in the same task, in another task, in another partition (a protected memory area, often on another core) or on another ECU;</li>
+<li><strong>which numbers it needs</strong>: the handle of its <span class="term">ComM user</span> (a logical requester of communication in ComM) exists only once the ECU's ComM is configured.</li>
+</ul>
+<p>So the SWC does not name the other side at all. It describes, in its own description, what it offers and what it needs. The connections are drawn later, and the RTE generator produces the code that carries out each call. The RTE supports only connections that are known when it is generated; nothing is looked up at run time.</p>
+
+<h2>Port, port interface, connector</h2>
+<p>A <span class="term">port</span> (a named connection point of an SWC, through which it exchanges data or calls with others) is the only way in and out of an SWC. A port is either a <span class="term">provided port</span> (a port through which the SWC offers something: data it sends, operations it serves, a mode it switches; P-port for short) or a <span class="term">required port</span> (a port through which it uses something; R-port).</p>
+<p>Every port has a <span class="term">port interface</span> (the contract of a port: which operations, data elements or modes go through it). Two ports can be connected only if their interfaces fit; it works like a plug and a socket of the same standard. The connection itself is a <span class="term">connector</span> (a line in the system description from a required port to a provided port); the RTE generator reads it.</p>
+
+<figure class="fig wide">
+<div class="scroll">
+<svg viewBox="0 0 660 190" role="img" aria-labelledby="f1t">
+<title id="f1t">The SWC BodyControl has a required port ComfortRequest. A connector joins it to the provided port UR_UserComfort of ComM. Both ports have the port interface ComM_UserRequest. The RTE lies between them and carries the call.</title>
+<rect x="20" y="30" width="200" height="110" class="m-app"/>
+<text x="120" y="58" class="d-tb d-c">SWC BodyControl</text>
+<text x="120" y="78" class="d-s d-c">written once, placed later</text>
+<rect x="208" y="92" width="24" height="24" class="d-box"/>
+<text x="196" y="132" class="d-s d-r">R-port ComfortRequest</text>
+<rect x="440" y="30" width="200" height="110" class="m-comm"/>
+<text x="540" y="58" class="d-tb d-c">ComM</text>
+<text x="540" y="78" class="d-s d-c">a BSW module on this ECU</text>
+<rect x="428" y="92" width="24" height="24" class="d-box"/>
+<text x="464" y="132" class="d-s">P-port UR_UserComfort</text>
+<line x1="232" y1="104" x2="428" y2="104" class="d-ln"/>
+<text x="330" y="96" class="d-s d-c">connector</text>
+<text x="330" y="122" class="d-s d-c">interface ComM_UserRequest</text>
+<text x="330" y="136" class="d-s d-c">on both ends</text>
+<rect x="20" y="160" width="620" height="22" class="m-rte"/>
+<text x="330" y="175" class="d-s d-c">RTE: generated code that carries out every call along the connector</text>
+</svg>
+</div>
+<figcaption><b>Figure 1.</b> The SWC names only its own port. Which module sits at the other end, and with which handle, is a matter of the connector and of the configuration.</figcaption>
+</figure>
+
+<h2>Runnables instead of main()</h2>
+<p>An SWC has no task and no main loop of its own. Its code is cut into <span class="term">runnable</span>s (runnable entity: a C function of an SWC that the RTE calls). The SWC's description says why each runnable runs; that reason is an <span class="term">RTE event</span> (the occasion on which the RTE starts a runnable). The most common ones:</p>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>RTE event</th><th>The RTE starts the runnable …</th></tr></thead>
+<tbody>
+<tr><td><code>TimingEvent</code></td><td>periodically, for example every 10 ms</td></tr>
+<tr><td><code>DataReceivedEvent</code></td><td>when new data has arrived on one of its required ports</td></tr>
+<tr><td><code>OperationInvokedEvent</code></td><td>when a client calls an operation that this SWC serves</td></tr>
+<tr><td><code>SwcModeSwitchEvent</code></td><td>when a mode it depends on is entered or left</td></tr>
+</tbody>
+</table>
+</div>
+<p>The RTE generator places the runnables into OS tasks according to the ECU configuration. Inside a runnable the SWC calls the RTE functions of its ports, and only those that its description declares for this runnable.</p>
+
+<h2>The same request, written twice</h2>
+<p>The body gateway's SWC <code>BodyControl</code> needs the Comfort functions. Written the BSW way, and written the way an SWC must write it:</p>
+<div class="twocol">
+<div>
+<h3>BSW style: direct call</h3>
+<pre class="code">#include "ComM.h"
+
+<span class="c">/* the handle of UserComfort: a number
+   from the ComM configuration */</span>
+(void)ComM_RequestComMode(<span class="hl">UserComfort</span>,
+                          COMM_FULL_COMMUNICATION);</pre>
+</div>
+<div>
+<h3>SWC style: through a port</h3>
+<pre class="code">#include "Rte_BodyControl.h"
+
+void BodyControl_Main10ms(void)   <span class="c">/* a runnable */</span>
+{
+  Std_ReturnType ret =
+    Rte_Call_<span class="hl">ComfortRequest</span>_RequestComMode(
+      COMM_FULL_COMMUNICATION);
+}</pre>
+</div>
+</div>
+<p>Three things have changed. The SWC includes its own generated header <code>Rte_BodyControl.h</code>, not the header of ComM. The function is called <code class="term">Rte_Call</code> (the RTE API with which an SWC calls an operation through a required port), and its name is built from the SWC's own port and the operation: <code>Rte_Call_&lt;port&gt;_&lt;operation&gt;</code>. And the user handle is gone: the port <code>ComfortRequest</code> is connected to <code>UR_UserComfort</code>, and that connection already says which user is meant (lesson 6 shows how).</p>
+<p>The constant <code>COMM_FULL_COMMUNICATION</code> is still there: the SWC gets the data types of the ComM interface from the RTE as well (the specification makes them available through <code>Rte_ComM_Type.h</code>).</p>
+
+<h2>Try it</h2>
+<p>Choose where the server of the operation runs. The SWC's code stays the same; only the code the RTE generator produces changes. The generated code is a sketch of a typical shape: its exact form is up to the RTE generator.</p>
+<div class="panel no-print" id="where">
+<div class="where">
+<button type="button" aria-pressed="true" data-w="0">BSW module, same ECU<small>ComM serves the call</small></button>
+<button type="button" aria-pressed="false" data-w="1">SWC, another task<small>another SWC serves it</small></button>
+<button type="button" aria-pressed="false" data-w="2">SWC, another ECU<small>the call crosses a bus</small></button>
+</div>
+<h3>Written by you (unchanged)</h3>
+<pre class="code">ret = Rte_Call_ComfortRequest_RequestComMode(COMM_FULL_COMMUNICATION);</pre>
+<h3>Generated by the RTE generator</h3>
+<pre class="code" id="gen"></pre>
+<p class="readout" id="why"></p>
+</div>
+<p class="no-print">ComM itself is always on the same ECU as its users; the other two cases are shown to make the point that the SWC cannot see the difference.</p>
+
+<div class="older">
+<p>Ports, port interfaces, connectors, runnables and the name pattern <code>Rte_Call_&lt;port&gt;_&lt;operation&gt;</code> are the same in 4.2.2, 4.4.0, R20-11 and R25-11. Two details of <code>Rte_Call</code> changed. Up to R19-11 it always returns <code>Std_ReturnType</code>; from R20-11 a call point may be configured without a return value, and then <code>Rte_Call</code> returns <code>void</code>. And for calls that go through data transformers, the optional error parameter is of type <code>Rte_TransformerError</code> up to 4.4.0 and <code>Std_TransformerError</code> from R19-11; the ComM and EcuM calls of this course do not use transformers.</p>
+</div>
+
+<div class="note">
+<p><strong>Things to notice.</strong> The SWC names only its own port and the operation; it never names ComM. The user handle disappears from the SWC's code. The RTE generator decides, from the connector and the placement, whether a call becomes a plain function call or something bigger. An SWC's code runs only in runnables, started by RTE events.</p>
+</div>
+
+<h2>Check yourself <span class="opt">optional</span></h2>
+<p>Answer from memory.</p>
+<div id="quiz" class="no-print"></div>
+
+<h2>New terms in this lesson</h2>
+<div class="table-wrap">
+<table class="data words">
+<thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><span class="term">port</span></td><td>A named connection point of an SWC (or of a BSW module seen from the RTE) through which it exchanges data or calls</td></tr>
+<tr><td><span class="term">provided port</span></td><td>A port that offers something: data it sends, operations it serves, a mode it switches (P-port)</td></tr>
+<tr><td><span class="term">required port</span></td><td>A port that uses something offered by another port (R-port)</td></tr>
+<tr><td><span class="term">port interface</span></td><td>The contract of a port: which operations, data elements or modes go through it</td></tr>
+<tr><td><span class="term">connector</span></td><td>A connection in the description from a required port to a provided port with a fitting interface</td></tr>
+<tr><td><span class="term">runnable</span></td><td>Runnable entity: a C function of an SWC that the RTE calls</td></tr>
+<tr><td><span class="term">RTE event</span></td><td>The occasion on which the RTE starts a runnable: a period, received data, an operation call, a mode switch</td></tr>
+<tr><td><code class="term">Rte_Call</code></td><td>The RTE API with which an SWC calls an operation through a required port: <code>Rte_Call_&lt;port&gt;_&lt;operation&gt;</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="source">Source: <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_RTE.pdf">Specification of RTE, R25-11</a>, chapters 2.2.3, 2.2.4, 4.3.2 and 5.6.13 (<code>Rte_Call</code>); <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_COMManager.pdf">Specification of Communication Manager, R25-11</a>, chapters 7.10.3 and 8.7.</p>
+
+<nav class="course" data-nav></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+<script src="../assets/glossary.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(function () {
+  const cases = [
+    { gen: '/* client and server on one ECU, the server is a BSW module:\n   the RTE may call it directly */\n#define Rte_Call_ComfortRequest_RequestComMode(mode) \\\n  ComM_RequestComMode(UserComfort, (mode))',
+      why: 'The RTE can turn the call into a direct function call of ComM_RequestComMode. It adds the handle of UserComfort itself; the SWC never passes it.' },
+    { gen: '/* server runnable mapped to another task */\nStd_ReturnType Rte_Call_ComfortRequest_RequestComMode(ComM_ModeType mode)\n{\n  /* store the request, activate the server\'s task,\n     wait for the result (synchronous call) */\n  ...\n}',
+      why: 'The RTE stores the request, lets the OS start the task in which the server runnable runs, and returns its result. The SWC sees one function call.' },
+    { gen: '/* server on another ECU */\nStd_ReturnType Rte_Call_ComfortRequest_RequestComMode(ComM_ModeType mode)\n{\n  /* serialize the request, send it with COM,\n     wait for the response on the bus */\n  ...\n}',
+      why: 'The RTE sends the request through COM and waits for the response. The SWC code is still the same line.' }
+  ];
+  const root = document.getElementById('where');
+  const gen = document.getElementById('gen');
+  const why = document.getElementById('why');
+  const show = (i) => {
+    root.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === String(i))));
+    gen.textContent = cases[i].gen;
+    why.textContent = cases[i].why;
+  };
+  root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.w))));
+  show(0);
+})();
+
+Quiz.mount(document.getElementById('quiz'), [
+  {
+    prompt: 'Which name does the SWC use in its Rte_Call?',
+    options: ['Its own port and the operation', 'ComM\'s port and the operation', 'The ComM function and the user handle'],
+    answer: 0,
+    why: 'The API name is Rte_Call_<port>_<operation>, with the port of the calling SWC. The other end is only known through the connector.'
+  },
+  {
+    prompt: 'Why does the SWC not pass the ComM user handle?',
+    options: ['The connection already says which user', 'ComM looks up the user at run time', 'An SWC may only request one ComM user'],
+    answer: 0,
+    why: 'The port of the SWC is connected to the port of one user, UR_UserComfort; the RTE adds that user\'s handle.'
+  },
+  {
+    prompt: 'What makes the RTE start a runnable of an SWC?',
+    options: ['An RTE event in the SWC description', 'A task that the SWC creates itself', 'A call of the SWC from main()'],
+    answer: 0,
+    why: 'SWCs have no tasks of their own; RTE events such as a TimingEvent or an OperationInvokedEvent say when a runnable runs.'
+  }
+]);
+</script>
+<footer class="learn-notice">Unofficial course, written with AI and not fully reviewed yet: it can contain mistakes. No warranty. <a href="../../../about.html">About</a></footer>
+</body>
+</html>

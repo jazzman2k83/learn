@@ -77,8 +77,8 @@ main p code, main li code, #seq .step-text { overflow-wrap: anywhere; }
 <h2>More than forwarding</h2>
 <p>NmIf also passes on the optional calls of the earlier lessons. ComM does not use them; they exist for extensions of the NM stack, and NmIf only forwards them when the bus NM supports them:</p>
 <ul>
-<li>Down: <code class="term">Nm_DisableCommunication</code> and <code>Nm_EnableCommunication</code> (called by BswM, lesson 17), user data, PDU data, <code class="term">Nm_RepeatMessageRequest</code> and node identifiers (lessons 15 and 16), the remote sleep check and the NM state.</li>
-<li>Up: <code class="term">Nm_CarWakeUpIndication</code> goes to a callout or to BswM, <code class="term">Nm_StateChangeNotification</code> goes to BswM (lesson 18). <code class="term">Nm_RemoteSleepIndication</code> stays inside NmIf.</li>
+<li>Down: <code class="term">Nm_DisableCommunication</code> and <code>Nm_EnableCommunication</code> (called by BswM, lesson 20), user data, PDU data, <code class="term">Nm_RepeatMessageRequest</code> and node identifiers (lessons 18 and 19), the remote sleep check and the NM state.</li>
+<li>Up: <code class="term">Nm_CarWakeUpIndication</code> goes to a callout or to BswM, <code class="term">Nm_StateChangeNotification</code> goes to BswM (lesson 21). <code class="term">Nm_RemoteSleepIndication</code> stays inside NmIf.</li>
 </ul>
 <p>Two parts of NmIf do real work of their own. The <span class="term">NM coordinator</span> (a gateway function in NmIf that keeps several buses awake together and shuts them down together) uses the bus NMs to bring several networks to sleep at the same moment; part 7 of the course explains it. And for <span class="term">partial networking</span> NmIf receives the <span class="term">PNC bit vector</span>s of all channels, filters and aggregates them, and reports them to ComM (part 8). In R25-11 one NmIf offers only one of these two functions, not both; the example gateway uses partial networking.</p>
 
@@ -137,7 +137,7 @@ main p code, main li code, #seq .step-text { overflow-wrap: anywhere; }
       : [
         { ctx: rx, from: n, note: 'NM PDU received in Bus-Sleep', text: 'Another ECU has woken ' + ch + '. ' + n + ' receives an NM PDU while it is in Bus-Sleep Mode and does not change its state on its own.' },
         { from: n, to: 'NmIf', call: 'Nm_NetworkStartIndication(' + h + ')', text: n + ' reports the network start to NmIf.' },
-        { from: 'NmIf', to: 'ComM', call: 'ComM_Nm_NetworkStartIndication(' + h + ')', text: 'NmIf forwards it to ComM. ComM decides whether the ECU joins (lessons 36 and 48 show the whole wakeup).' },
+        { from: 'NmIf', to: 'ComM', call: 'ComM_Nm_NetworkStartIndication(' + h + ')', text: 'NmIf forwards it to ComM. ComM decides whether the ECU joins (lessons 39 and 51 show the whole wakeup).' },
         { ctx: 'ComM main function (task)', from: 'ComM', to: 'NmIf', call: 'Nm_PassiveStartUp(' + h + ')', text: 'ComM enters COMM_FULL_COM_NETWORK_REQUESTED after the network start indication and asks for a passive startup: Network Mode without requesting the network.' },
         { from: 'NmIf', to: n, call: n + '_PassiveStartUp(' + h + ')', text: 'NmIf forwards the passive startup to ' + n + '.' },
         { ctx: n + ' main function (task)', from: n, note: 'Bus-Sleep → Repeat Message', text: n + ' enters Network Mode in Repeat Message State. Its network state is still released.' }

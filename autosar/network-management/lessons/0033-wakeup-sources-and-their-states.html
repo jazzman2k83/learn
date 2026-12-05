@@ -35,7 +35,7 @@
 <h1>Wakeup sources and their states</h1>
 <p class="lede">Everything that can start or wake the ECU, a CAN transceiver, a pin or a reset, is one wakeup source for <span class="term">EcuM</span>, with one bit of its own. Each wakeup source moves through four states, and EcuM reports every change to <span class="term">BswM</span>.</p>
 
-<p>This lesson shows how EcuM names its wakeup sources, how a driver reports a wakeup, and what the four states mean. Lesson 34 follows the validation step by step, lesson 35 a whole CAN wakeup, lesson 36 what ComM and NM make of it.</p>
+<p>This lesson shows how EcuM names its wakeup sources, how a driver reports a wakeup, and what the four states mean. Lesson 37 follows the validation step by step, lesson 38 a whole CAN wakeup, lesson 39 what ComM and NM make of it.</p>
 
 <h2>One bit per wakeup source</h2>
 <p>A <span class="term">wakeup source</span> (anything that EcuM knows as a reason why the ECU started or woke up: a bus, a pin, a timer, a reset) is one bit of the type <code class="term">EcuM_WakeupSourceType</code> (a 32-bit bit field with one bit per wakeup source). EcuM manages up to 32 of them. Its functions take and return such bit fields, so one call can name several sources at once.</p>

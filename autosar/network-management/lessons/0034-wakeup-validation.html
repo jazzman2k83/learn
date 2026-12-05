@@ -17,7 +17,7 @@
 <h1>Wakeup validation</h1>
 <p class="lede">A <span class="term">pending</span> <span class="term">wakeup source</span> is not trusted yet. EcuM switches the source on, asks again and again whether the wakeup was real, and gives up when its time runs out.</p>
 
-<p>Lesson 33 showed the four states of a wakeup source. This lesson follows the step from pending to <span class="term">validated</span> or <span class="term">expired</span>, call by call, with the body CAN wakeup of the example ECU.</p>
+<p>Lesson 36 showed the four states of a wakeup source. This lesson follows the step from pending to <span class="term">validated</span> or <span class="term">expired</span>, call by call, with the body CAN wakeup of the example ECU.</p>
 
 <h2>Why validate</h2>
 <p>Wakeup events can be produced by accident: an electromagnetic spike on the CAN wires or a bouncing contact on a pin looks like a wakeup to the hardware. If the ECU started its communication on every such event, it would drain the battery. <span class="term">Wakeup validation</span> (checking that a wakeup was real, for example that a valid CAN message follows) waits for proof before the ECU acts.</p>
@@ -96,16 +96,16 @@
     { from: 'Callouts', to: 'CanIf', call: 'CanIf_CheckValidation(' + W + ')', text: 'The callout asks CanIf. Nothing has been received yet, so CanIf does nothing. The loop goes on while the source is pending and the timeout has not expired.' }
   ];
   const ok = [
-    { ctx: 'CAN reception', from: 'CanIf', note: 'first frame received: stored', text: 'A frame from another ECU arrives. CanIf passes it up as usual and also remembers that a valid frame was received on this controller (lesson 35 follows the frame).' },
+    { ctx: 'CAN reception', from: 'CanIf', note: 'first frame received: stored', text: 'A frame from another ECU arrives. CanIf passes it up as usual and also remembers that a valid frame was received on this controller (lesson 38 follows the frame).' },
     { ctx: 'EcuM_MainFunction (next cycle)', from: 'EcuM', to: 'Callouts', call: 'EcuM_CheckValidation(' + W + ')', text: 'The next cycle asks again.' },
     { from: 'Callouts', to: 'CanIf', call: 'CanIf_CheckValidation(' + W + ')', text: 'Now CanIf has the proof.' },
     { from: 'CanIf', to: 'EcuM', call: 'EcuM_ValidateWakeupEvent(' + W + ')', text: 'CanIf, the validating module of this source, confirms the wakeup. EcuM stops the validation timeout and sets the validated bit.' },
     { from: 'EcuM', to: 'ComM', call: 'ComM_EcuM_WakeUpIndication(BodyCan)', text: 'The source names channel BodyCan, so EcuM tells ComM that this channel has woken up.' }
   ];
-  const pnc = [{ from: 'EcuM', to: 'ComM', call: 'ComM_EcuM_PNCWakeUpIndication(Comfort)', text: 'If the wakeup source also named a PNC, here Comfort, EcuM would call this once for every named PNC (lesson 41 shows what ComM does with it). The example ECU configures no PNC for this source.' }];
+  const pnc = [{ from: 'EcuM', to: 'ComM', call: 'ComM_EcuM_PNCWakeUpIndication(Comfort)', text: 'If the wakeup source also named a PNC, here Comfort, EcuM would call this once for every named PNC (lesson 44 shows what ComM does with it). The example ECU configures no PNC for this source.' }];
   const end = [
     { from: 'EcuM', to: 'BswM', call: 'BswM_EcuM_CurrentWakeup(' + W + ', ECUM_WKSTATUS_VALIDATED)', text: 'BswM hears that the source is validated; its rules bring the ECU back to normal operation and allow communication.' },
-    { from: 'ComM', note: 'channel BodyCan: request full communication', text: 'ComM starts the channel for the wakeup, and NM with a passive startup (lessons 35 and 36).' }
+    { from: 'ComM', note: 'channel BodyCan: request full communication', text: 'ComM starts the channel for the wakeup, and NM with a passive startup (lessons 38 and 39).' }
   ];
   const exp = [
     { ctx: 'EcuM_MainFunction (later cycle)', from: 'EcuM', note: 'validation timeout expired', text: 'No valid frame has arrived, and the validation timeout runs out. EcuM sets the expired bit.' },

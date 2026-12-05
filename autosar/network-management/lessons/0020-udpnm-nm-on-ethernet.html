@@ -60,11 +60,11 @@
 <tr><td>Reaching every node</td><td>every frame reaches every node of the bus</td><td>all UdpNm instances of one NM cluster use the same UDP receive port; the addressing of the packets is part of the SoAd socket configuration</td></tr>
 <tr><td>Bus load reduction</td><td>optional</td><td>not specified for UdpNm</td></tr>
 <tr><td>Transmit confirmation</td><td>a real confirmation from CanIf, or optionally an immediate one; with partial networking a transmit timeout can be monitored</td><td>no real confirmation is available from SoAd or TcpIp: each accepted transmit request counts as sent; no transmit timeout monitoring</td></tr>
-<tr><td>First NM PDU after wakeup</td><td>as in lesson 14</td><td>optionally repeated in every main function until SoAd accepts it, because the transmission path may not be ready yet</td></tr>
+<tr><td>First NM PDU after wakeup</td><td>as in lesson 17</td><td>optionally repeated in every main function until SoAd accepts it, because the transmission path may not be ready yet</td></tr>
 </tbody>
 </table>
 </div>
-<p>The last row is the one that matters most in practice. On Ethernet, <span class="term">EthSM</span> has to enable the transmission path before anything can be sent (lessons 23 and 24). If UdpNm starts Network Mode quickly, SoAd may refuse its first NM PDU. UdpNm then simply asks again in its next main function: always for the burst of immediate transmissions, and for the first NM PDU when the option to retry it is switched on.</p>
+<p>The last row is the one that matters most in practice. On Ethernet, <span class="term">EthSM</span> has to enable the transmission path before anything can be sent (lessons 26 and 27). If UdpNm starts Network Mode quickly, SoAd may refuse its first NM PDU. UdpNm then simply asks again in its next main function: always for the burst of immediate transmissions, and for the first NM PDU when the option to retry it is switched on.</p>
 
 <div class="pkt-label">An NM packet on Eth (NM PDU with the default layout)</div>
 <div class="pkt">
@@ -119,7 +119,7 @@ Sequence.create(document.getElementById('seq'), {
     { ctx: 'ComM main function (task)', from: 'NmIf', to: 'UdpNm', call: 'UdpNm_NetworkRequest(2)', text: 'ComM has requested Eth through NmIf. NmIf calls UdpNm with network handle 2.' },
     { ctx: 'UdpNm main function (task)', from: 'UdpNm', note: 'Bus-Sleep → Repeat Message', text: 'UdpNm enters Network Mode in Repeat Message State and starts the immediate transmissions.' },
     { from: 'UdpNm', to: 'SoAd', call: 'SoAd_IfTransmit(NM PDU)', text: 'UdpNm hands its first NM PDU to SoAd.' },
-    { from: 'SoAd', to: 'UdpNm', call: 'E_NOT_OK', ret: true, text: 'SoAd refuses: EthSM has not enabled the transmission path yet (lesson 23).' },
+    { from: 'SoAd', to: 'UdpNm', call: 'E_NOT_OK', ret: true, text: 'SoAd refuses: EthSM has not enabled the transmission path yet (lesson 26).' },
     { ctx: 'UdpNm main function (task)', from: 'UdpNm', to: 'SoAd', call: 'SoAd_IfTransmit(NM PDU)', text: 'In its next main function UdpNm asks again. It must get all its immediate transmissions accepted before it goes on with the Message Cycle Time.' },
     { from: 'SoAd', to: 'UdpNm', call: 'E_OK', ret: true, text: 'Now the path is ready and SoAd accepts the NM PDU.' },
     { from: 'UdpNm', note: 'accepted = sent', text: 'No real confirmation will come from SoAd or the TCP/IP stack, so UdpNm treats the accepted request as a successful transmission.' },

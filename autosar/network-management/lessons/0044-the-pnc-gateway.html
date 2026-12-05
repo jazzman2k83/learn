@@ -32,7 +32,7 @@ table.pg td:first-child code { white-space: nowrap; overflow-wrap: normal; }
 <h1>The PNC gateway</h1>
 <p class="lede">The <span class="term">PNC</span> Comfort lives on body CAN and on Ethernet. For a request of the Door ECU to reach the Head unit, the gateway has to turn what it receives on one bus into its own request on the other.</p>
 
-<p>Lesson 42 introduced the <span class="term">ERA</span>, the external requests per channel. This lesson shows what ComM does with it when the ECU is a PNC gateway: which requests it forwards, which it mirrors back, and how several gateways form a hierarchy.</p>
+<p>Lesson 45 introduced the <span class="term">ERA</span>, the external requests per channel. This lesson shows what ComM does with it when the ECU is a PNC gateway: which requests it forwards, which it mirrors back, and how several gateways form a hierarchy.</p>
 
 <h2>Why the gateway has to forward</h2>
 <p>Without the gateway function, the body gateway handles Comfort like any other ECU. When the Door ECU requests Comfort, the gateway's <span class="term">EIRA</span> bit becomes 1 and its <span class="term">PNC state machine</span> goes to <span class="term">COMM_PNC_READY_SLEEP</span>. But the gateway puts the Comfort bit into its own NM PDUs only for its own ComM users. On Ethernet nobody sends the Comfort bit, and the Head unit keeps sleeping.</p>
@@ -90,14 +90,14 @@ table.pg td:first-child code { white-space: nowrap; overflow-wrap: normal; }
 <tr><td>a local ComM user requests the PNC</td><td>COMM_PNC_REQUESTED; Comfort bit in the <span class="term">IRA</span> of all channels of the PNC, active and passive</td></tr>
 <tr><td>ERA bit 1 on an active channel</td><td>COMM_PNC_REQUESTED; bit in the IRA of all active channels (mirrored back on the source channel too) and of all passive channels (reported up)</td></tr>
 <tr><td>ERA bit 1 on a passive channel only</td><td>COMM_PNC_REQUESTED; bit in the IRA of the active channels only (passed down, never mirrored up)</td></tr>
-<tr><td>no local user, all ERA bits 0</td><td>COMM_PNC_READY_SLEEP; bit cleared in every IRA; from there as in lesson 41</td></tr>
+<tr><td>no local user, all ERA bits 0</td><td>COMM_PNC_READY_SLEEP; bit cleared in every IRA; from there as in lesson 44</td></tr>
 </tbody>
 </table>
 </div>
 <p>In COMM_PNC_REQUESTED the PNC requests full communication on all its channels, whatever caused the request. ComM passes each changed IRA to NmIf with <code class="term">Nm_UpdateIRA</code>.</p>
 
 <h2>Try it</h2>
-<p>The example gateway is configured as the top-level coordinator: <code>BodyCan</code> and <code>Eth</code> are both active, and the later lessons use this setting. Compare it with the other two, then switch the Comfort requests on and off. The picture shows the final state once the NM PDUs have been exchanged (the reset timers of lesson 42 are left out).</p>
+<p>The example gateway is configured as the top-level coordinator: <code>BodyCan</code> and <code>Eth</code> are both active, and the later lessons use this setting. Compare it with the other two, then switch the Comfort requests on and off. The picture shows the final state once the NM PDUs have been exchanged (the reset timers of lesson 45 are left out).</p>
 <div class="panel no-print" id="sim">
 <p class="cfglbl">Gateway types</p>
 <div class="drive" id="cfgs">
@@ -142,13 +142,13 @@ table.pg td:first-child code { white-space: nowrap; overflow-wrap: normal; }
 <p>Not every PNC has to be handled in both directions. A PNC can be mapped to a channel for transmission only: the gateway then sends the PNC bit there when the PNC is requested, without requesting the channel itself unless a local user asks. And a filter mask that passes a PNC on a channel to which the PNC is not mapped lets the gateway forward requests from that channel without mirroring them back.</p>
 
 <h2>More than one top-level coordinator</h2>
-<p>For different PNCs, different gateways can be the top-level coordinator. One PNC usually has one. It can also have several, but only if the network topology meets a design constraint of the AUTOSAR System Template; a gateway is top-level for a PNC simply when all its channels of that PNC are active. This matters for the synchronized shutdown of lesson 45, which only a top-level coordinator starts.</p>
+<p>For different PNCs, different gateways can be the top-level coordinator. One PNC usually has one. It can also have several, but only if the network topology meets a design constraint of the AUTOSAR System Template; a gateway is top-level for a PNC simply when all its channels of that PNC are active. This matters for the synchronized shutdown of lesson 48, which only a top-level coordinator starts.</p>
 
 <h2>Managing and managed channels</h2>
 <p>A ComM channel can manage other channels. The <span class="term">managing channel</span> (a ComM channel with the NM variant FULL that handles NM for the channels it manages) talks to NmIf; each <span class="term">managed channel</span> (a ComM channel without NM of its own, NM variant LIGHT, that follows its managing channel) has exactly one managing channel. A managed channel has no gateway type: PNC coordination happens on the channel with NM.</p>
 
 <div class="older">
-<p>The gateway rules are the same in 4.4.0 and R20-11, but the bits travel differently: the bus NMs computed the ERA, and ComM read it and sent its requests through COM signals (lesson 53). The behaviour of a PNC whose channels have no gateway type, on an ECU with the gateway enabled, was first specified in R19-11; in 4.4.0 the requirements assume that every channel of a gateway has a type. Transmission-only PNCs and the description of different top-level coordinators for different PNCs came with R21-11; up to R23-11 only one top-level coordinator per PNC is supported, several for the same PNC are allowed from R24-11. Managing and managed channels exist since 4.4.0.</p>
+<p>The gateway rules are the same in 4.4.0 and R20-11, but the bits travel differently: the bus NMs computed the ERA, and ComM read it and sent its requests through COM signals (lesson 57). The behaviour of a PNC whose channels have no gateway type, on an ECU with the gateway enabled, was first specified in R19-11; in 4.4.0 the requirements assume that every channel of a gateway has a type. Transmission-only PNCs and the description of different top-level coordinators for different PNCs came with R21-11; up to R23-11 only one top-level coordinator per PNC is supported, several for the same PNC are allowed from R24-11. Managing and managed channels exist since 4.4.0.</p>
 </div>
 
 <div class="note">

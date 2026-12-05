@@ -83,7 +83,7 @@
   <div class="card m-nm"><p class="tag">between the ECUs</p><h3>May the bus sleep?</h3><p><span class="term">Network management</span> (the coordination between the ECUs of one bus about when it may sleep) runs on every ECU. While an ECU needs the bus it keeps announcing that on the bus; when nobody announces it any more, all of them sleep together.</p></div>
   <div class="card m-ecum"><p class="tag">the ECU itself</p><h3>Should the ECU run, sleep or switch off?</h3><p><span class="term">Mode management</span> (deciding which mode the ECU and its communication are in, and switching the modules accordingly) is done by <span class="term">EcuM</span> (ECU State Manager: startup, wakeup, shutdown and sleep) and <span class="term">BswM</span> (BSW Mode Manager: configured rules that decide what happens when).</p></div>
 </div>
-<p>The rest of the course takes these modules one at a time. Lesson 2 places all of them in the layers of the basic software, and lesson 4 follows one request through all of them.</p>
+<p>The rest of the course takes these modules one at a time. Lesson 2 places all of them in the layers of the basic software, and lesson 7 follows one request through all of them.</p>
 
 <div class="note">
 <p><strong>Things to notice.</strong> The bus does not sleep when one ECU is done, but when the last one is, and then only after a short wait. Requesting communication inside one ECU (ComM) and agreeing with the other ECUs (network management) are two different jobs, done by different modules.</p>

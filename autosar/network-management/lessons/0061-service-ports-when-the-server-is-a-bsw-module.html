@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- learn-hub --><script src="../../../assets/hub.js"></script><link rel="stylesheet" href="../../../assets/hub-course.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service ports: when the server is a BSW module · Network Management</title>
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+pre.code { font-family: var(--mono); font-size: 0.8rem; line-height: 1.45; background: var(--head); border: 1px solid var(--rule); padding: 0.6rem 0.8rem; overflow-x: auto; margin: 0.6rem 0 1rem; white-space: pre; }
+pre.code .c { color: var(--muted); }
+.users { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 0 0 0.8rem; }
+@media (max-width: 40rem) { .users { grid-template-columns: 1fr; } }
+.users button { width: 100%; text-align: left; padding: 0.5rem 0.7rem; line-height: 1.35; font-family: var(--mono); }
+.users button small { display: block; font-family: var(--sans); font-size: 0.72rem; color: var(--muted); }
+.users button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.users button[aria-pressed="true"] small { color: var(--on-brand); }
+.chain { display: grid; grid-template-columns: 1fr; gap: 0.35rem; font-family: var(--sans); font-size: 0.82rem; }
+.chain div { border: 1px solid var(--rule); border-left-width: 4px; padding: 0.4rem 0.6rem; background: var(--paper); }
+.chain b { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.chain code { overflow-wrap: anywhere; }
+.chain .m-app { border-left-color: var(--m-app); } .chain .m-rte { border-left-color: var(--m-rte); } .chain .m-comm { border-left-color: var(--m-comm); }
+</style>
+</head>
+<body>
+<nav class="learn-bar" aria-label="Course navigation"><a class="learn-home" href="../../../index.html">&larr; All courses</a><a class="learn-course" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><a class="learn-changes" href="../changes.html">What's new</a><button type="button" class="learn-theme" data-learn-theme>&#9790;</button></nav>
+<header class="topbar"><a class="brand" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><button type="button" class="theme-toggle" data-theme-toggle>☾ Dark</button></header>
+<main>
+
+<p class="kicker" data-kicker>Network Management</p>
+<h1>Service ports: when the server is a BSW module</h1>
+<p class="lede">To an SWC, ComM, EcuM and BswM look like other components with <span class="term">port</span>s. Behind those ports are ordinary C functions such as <code>ComM_RequestComMode</code>. Two things bridge the gap: a constant that each port adds to every call, and ports that are created from the module's configuration.</p>
+
+<p>Lesson 4 showed the call <code>Rte_Call_ComfortRequest_RequestComMode(…)</code> and claimed that the user handle "comes from the connection". This lesson shows how, and what follows from it for the SWC's code.</p>
+
+<h2>A BSW module with ports</h2>
+<p>Most BSW modules have no ports: COM and the OS, for example, are used by the RTE but are invisible to SWCs. ComM, EcuM and BswM are different. They are an <span class="term">AUTOSAR service</span> (a BSW module that also offers ports on the RTE, so that SWCs can use it), and a port through which an SWC uses one is a <span class="term">service port</span> (a port connected to a port of an AUTOSAR service).</p>
+<p>Such a module is described twice: once as a BSW module with its C functions, and once like a component, with ports and runnables. The two descriptions are tied together, so that a server runnable of the component view simply <em>is</em> one of the C functions. ComM's specification writes it like this:</p>
+<pre class="code">RunnableEntity RequestComMode
+    symbol "ComM_RequestComMode"
+    canbeInvokedConcurrently = TRUE</pre>
+<p>When an SWC calls the operation <code>RequestComMode</code>, the server runnable that runs is the C function <code>ComM_RequestComMode</code>. But that function has two arguments, a user and a mode, and the SWC passes only the mode.</p>
+
+<h2>Port-defined argument values</h2>
+<p>The missing argument comes from the port. ComM provides one port <code>UR_{user}</code> per <span class="term">ComM user</span>, and each of these ports carries a <span class="term">port-defined argument value</span> (a constant that belongs to a provided port and that the RTE passes to the server on every call through that port): the handle of that user, taken from the ComM configuration. When the RTE calls the server runnable, it puts the port-defined argument values in front of the operation's own arguments.</p>
+<p>The reason is spelled out in the RTE specification: the client must not depend on where it is placed, but the handle of "its" object only exists once components are mapped to an ECU. The port-defined argument value closes that gap, and because the value is constant per port, it costs no RAM.</p>
+<p>From this follow two things you will meet in every project:</p>
+<ul>
+<li><strong>One port per user.</strong> The handle is a property of the port, so ComM needs one port per user. An SWC that represents three ComM users has three required ports to ComM, one connected to each <code>UR_{user}</code>.</li>
+<li><strong>An SWC cannot speak for another user.</strong> Its port is connected to one user's port, and it cannot pass a different handle.</li>
+</ul>
+<p>The same works for EcuM: its ports for RUN and POST_RUN requests and for the alarm clock carry the user number of an <span class="term">EcuM user</span> (lessons 31 and 34).</p>
+
+<h2>Try it</h2>
+<p><code>BodyControl</code> represents all three ComM users of the body gateway. Choose a user and follow one request from the SWC's code to the C function of ComM. The handle values are examples; in a project they come from the ComM configuration.</p>
+<div class="panel" id="pdav">
+<div class="users no-print">
+<button type="button" aria-pressed="true" data-u="0">UserComfort<small>PNC Comfort</small></button>
+<button type="button" aria-pressed="false" data-u="1">UserLighting<small>PNC Lighting</small></button>
+<button type="button" aria-pressed="false" data-u="2">UserChassis<small>channel ChassisCan</small></button>
+</div>
+<div class="chain" id="chain"></div>
+</div>
+
+<h2>Ports that come from the configuration</h2>
+<p>How many ports ComM has depends on its configuration: two per user (<code>UR_{user}</code> and <code>UM_{user}</code>), and further ports per channel only if the matching feature is switched on. That is why the specification says that the component view of ComM can only be completed during ECU configuration, and adds that the SWC's code does not depend on it.</p>
+<p>In practice the work splits like this:</p>
+<div class="cards">
+  <div class="card m-app"><p class="tag">SWC description</p><h3>What the SWC needs</h3><p>The SWC declares service ports typed with ComM's interfaces (<code>ComM_UserRequest</code>, <code>ComM_CurrentMode</code>) and states that it needs ComM's service. Its code uses only its own port names.</p></div>
+  <div class="card m-comm"><p class="tag">ECU configuration</p><h3>Users and ports</h3><p>The integrator configures the ComM users. Each user yields its ports <code>UR_{user}</code> and <code>UM_{user}</code>, with the user's handle as port-defined argument value of <code>UR_{user}</code>.</p></div>
+  <div class="card m-rte"><p class="tag">RTE generation</p><h3>Connect and generate</h3><p>The SWC's service ports are connected to ComM's ports. The RTE generator then produces <code>Rte_Call_…</code> and <code>Rte_Mode_…</code> for the SWC, with the handle filled in.</p></div>
+</div>
+<p>The specifications name the ports in two ways: the port tables use the user's name (<code>UR_UserComfort</code>), while ComM's sketch of the service uses numbered ports (<code>UR000</code>, <code>UR001</code>, …). The port tables are the definition; configuration tools follow them.</p>
+
+<h2>Errors that the SWC can see</h2>
+<p>The operations of <code>ComM_UserRequest</code> declare <span class="term">application error</span>s, and the RTE turns each into a constant <code>RTE_E_ComM_UserRequest_&lt;error&gt;</code>. In R25-11 they are:</p>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>Value</th><th>Error (R25-11)</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>E_OK</code></td><td>Operation successful</td></tr>
+<tr><td>1</td><td><code>E_NOT_OK</code></td><td>Operation failed</td></tr>
+<tr><td>2</td><td><code>COMM_E_MODE_LIMITATION</code></td><td>The mode cannot be granted because of an inhibition (lesson 14)</td></tr>
+<tr><td>3</td><td><code>COMM_E_MULTIPLE_PNC_ASSIGNED</code></td><td><code>GetCurrentPNCComMode</code>: the user is mapped to more than one PNC</td></tr>
+<tr><td>4</td><td><code>COMM_E_NO_PNC_ASSIGNED</code></td><td><code>GetCurrentPNCComMode</code>: the user is mapped to no PNC</td></tr>
+</tbody>
+</table>
+</div>
+<pre class="code">ret = Rte_Call_ComfortRequest_RequestComMode(COMM_FULL_COMMUNICATION);
+if (ret == RTE_E_ComM_UserRequest_COMM_E_MODE_LIMITATION) {
+  <span class="c">/* accepted, but held back by an inhibition */</span>
+}</pre>
+<p>Names of operations and C functions do not always match letter for letter. EcuM's operation <code>RequestPOSTRUN</code>, for example, is served by the C function <code>EcuM_RequestPOST_RUN</code>. The SWC only sees the operation name.</p>
+
+<div class="older">
+<p>The idea is the same in every release covered here: ComM, EcuM and BswM are services, their ports carry port-defined argument values, and <code>UR_{user}</code> and <code>UM_{user}</code> exist with these names in 4.2.2, 4.4.0, R20-11 and R25-11.</p>
+<p>The error names of <code>ComM_UserRequest</code> changed. Up to R23-11 they have no prefix: <code>E_MODE_LIMITATION</code>, and from R20-11 also <code>E_MULTIPLE_PNC_ASSIGNED</code> and <code>E_NO_PNC_ASSIGNED</code>. R24-11 renamed them to <code>COMM_E_MODE_LIMITATION</code>, <code>COMM_E_MULTIPLE_PNC_ASSIGNED</code> and <code>COMM_E_NO_PNC_ASSIGNED</code>; the values stayed. Because the RTE constant contains the error name, SWC code written against 4.4.0 or R20-11 compares with <code>RTE_E_ComM_UserRequest_E_MODE_LIMITATION</code>, and that name changes when the project moves to R24-11 or later. 4.4.0 has only <code>E_OK</code>, <code>E_NOT_OK</code> and <code>E_MODE_LIMITATION</code>, because <code>GetCurrentPNCComMode</code> came in R20-11.</p>
+</div>
+
+<div class="note">
+<p><strong>Things to notice.</strong> The server runnable of a service is its C function. The handle the SWC does not pass is a constant of the provided port, so a BSW module that needs a handle has one port per object (per ComM user, per EcuM user, per channel). The SWC's code is the same whatever the handle; only the configuration and the generated RTE change. Error constants carry the interface and error names, so a renamed error renames the constant.</p>
+</div>
+
+<h2>Check yourself <span class="opt">optional</span></h2>
+<p>Answer from memory.</p>
+<div id="quiz" class="no-print"></div>
+
+<h2>New terms in this lesson</h2>
+<div class="table-wrap">
+<table class="data words">
+<thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><span class="term">AUTOSAR service</span></td><td>A BSW module that also offers ports on the RTE, so that SWCs can use it (here: ComM, EcuM, BswM)</td></tr>
+<tr><td><span class="term">service port</span></td><td>A port connected to a port of an AUTOSAR service</td></tr>
+<tr><td><span class="term">port-defined argument value</span></td><td>A constant of a provided port that the RTE passes to the server on every call through that port, such as the handle of a ComM user</td></tr>
+</tbody>
+</table>
+</div>
+<p class="source">Source: <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_RTE.pdf">Specification of RTE, R25-11</a>, chapters 4.1.8.6, 4.2.1, 4.3.2.4 and 5.5.1.2; <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_COMManager.pdf">Specification of Communication Manager, R25-11</a>, chapters 7.10.3, 7.10.4 and 8.7; <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_ECUStateManager.pdf">Specification of ECU State Manager, R25-11</a>, chapter 8.8; for the older names the same ComM specification of 4.4.0, R20-11, R23-11 and R24-11.</p>
+
+<nav class="course" data-nav></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+<script src="../assets/glossary.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(function () {
+  const users = [
+    { u: 'UserComfort', p: 'ComfortRequest', h: 0 },
+    { u: 'UserLighting', p: 'LightingRequest', h: 1 },
+    { u: 'UserChassis', p: 'ChassisRequest', h: 2 }
+  ];
+  const root = document.getElementById('pdav');
+  const chain = document.getElementById('chain');
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const show = (i) => {
+    const x = users[i];
+    root.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.u === String(i))));
+    chain.innerHTML =
+      '<div class="m-app"><b>1. SWC BodyControl: its code</b><code>' + esc('Rte_Call_' + x.p + '_RequestComMode(COMM_FULL_COMMUNICATION)') + '</code></div>' +
+      '<div class="m-rte"><b>2. Connector (in the description)</b><code>BodyControl.' + x.p + '</code> → <code>ComM.UR_' + x.u + '</code>, interface <code>ComM_UserRequest</code></div>' +
+      '<div class="m-comm"><b>3. ComM port UR_' + x.u + ' (from the ComM configuration)</b>port-defined argument value: handle of <code>' + x.u + '</code> = <code>' + x.h + '</code> (type <code>ComM_UserHandleType</code>)</div>' +
+      '<div class="m-rte"><b>4. RTE: calls the server runnable</b><code>' + esc('ComM_RequestComMode(' + x.h + ', COMM_FULL_COMMUNICATION)') + '</code> — the handle first, then the SWC\'s argument</div>';
+  };
+  root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.u))));
+  show(0);
+})();
+
+Quiz.mount(document.getElementById('quiz'), [
+  {
+    prompt: 'Where does the RTE get the user handle for ComM?',
+    options: ['From ComM\'s provided port UR_{user}', 'From an argument the SWC passes', 'From a call of ComM at startup'],
+    answer: 0,
+    why: 'Each UR_{user} port carries the handle as a port-defined argument value; the RTE passes it in front of the SWC\'s own arguments.'
+  },
+  {
+    prompt: 'An SWC represents two ComM users. How many request ports does it need?',
+    options: ['Two, one per user', 'One, shared by both users', 'Three, one per channel'],
+    answer: 0,
+    why: 'The handle belongs to the port, so each user has its own UR_{user} port, and the SWC connects one required port to each.'
+  },
+  {
+    prompt: 'A project moves from R20-11 to R25-11. What may break in the SWC code?',
+    options: ['The ComM error constant names', 'The name of the port UR_{user}', 'The pattern Rte_Call_<port>_<op>'],
+    answer: 0,
+    why: 'R24-11 renamed E_MODE_LIMITATION to COMM_E_MODE_LIMITATION, so RTE_E_ComM_UserRequest_E_MODE_LIMITATION becomes RTE_E_ComM_UserRequest_COMM_E_MODE_LIMITATION.'
+  }
+]);
+</script>
+<footer class="learn-notice">Unofficial course, written with AI and not fully reviewed yet: it can contain mistakes. No warranty. <a href="../../../about.html">About</a></footer>
+</body>
+</html>

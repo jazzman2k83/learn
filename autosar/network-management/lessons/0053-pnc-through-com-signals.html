@@ -23,9 +23,9 @@
 <h1>PNC through COM signals</h1>
 <p class="lede">Up to R20-11, <span class="term">ComM</span> did not talk to the bus NMs about <span class="term">PNC</span>s at all. <span class="term">CanNm</span> and <span class="term">UdpNm</span> computed <span class="term">EIRA</span> and <span class="term">ERA</span> and handed them to <span class="term">COM</span> like any received data; ComM read them as COM signals and sent its own PNC requests the same way.</p>
 
-<div class="warn"><p><strong>Releases on this page: AUTOSAR 4.x up to R20-11.</strong> R21-11 adds the direct path through <span class="term">NmIf</span> as a draft and marks the COM signal path obsolete; R22-11 removes the COM signal path. The rest of the course (lessons 40 to 46) describes the R25-11 path.</p></div>
+<div class="warn"><p><strong>Releases on this page: AUTOSAR 4.x up to R20-11.</strong> R21-11 adds the direct path through <span class="term">NmIf</span> as a draft and marks the COM signal path obsolete; R22-11 removes the COM signal path. The rest of the course (lessons 43 to 49) describes the R25-11 path.</p></div>
 
-<p>This lesson follows a PNC request in both directions through the old path, on body CAN of the example gateway, and then shows what R21-11 and R22-11 changed. The PNC state machine itself (lesson 41) is the same in both paths; only the way the bits travel differs.</p>
+<p>This lesson follows a PNC request in both directions through the old path, on body CAN of the example gateway, and then shows what R21-11 and R22-11 changed. The PNC state machine itself (lesson 44) is the same in both paths; only the way the bits travel differs.</p>
 
 <h2>Who computes what</h2>
 <div class="cards">
@@ -47,12 +47,12 @@
 </div>
 
 <h2>The gateway case: ERA</h2>
-<p>A <span class="term">PNC gateway</span> needs to know on which channel a request came from. With <code>CanNmPnEraCalcEnabled</code> on a channel, CanNm keeps an ERA for that channel, built only from received NM PDUs, and passes it through its own Rx PDU to COM. ComM reads it through a <code class="term">ComMPncComSignal</code> with direction RX and kind ERA; <code>ComMPncComSignalChannelRef</code> names the channel, whose gateway type (active or passive) then decides on which channels ComM mirrors the request with <code class="term">Com_SendSignal</code>. The rules of the gateway are the ones of lesson 44; only the transport is different.</p>
+<p>A <span class="term">PNC gateway</span> needs to know on which channel a request came from. With <code>CanNmPnEraCalcEnabled</code> on a channel, CanNm keeps an ERA for that channel, built only from received NM PDUs, and passes it through its own Rx PDU to COM. ComM reads it through a <code class="term">ComMPncComSignal</code> with direction RX and kind ERA; <code>ComMPncComSignalChannelRef</code> names the channel, whose gateway type (active or passive) then decides on which channels ComM mirrors the request with <code class="term">Com_SendSignal</code>. The rules of the gateway are the ones of lesson 47; only the transport is different.</p>
 
 <h2>What R21-11 and R22-11 changed</h2>
 <div class="side">
   <div class="card m-com"><p class="tag">up to R20-11</p><h3>Through COM</h3><p>CanNm/UdpNm compute EIRA and ERA (<code>CanNmPnEiraCalcEnabled</code>, <code>CanNmPnEraCalcEnabled</code>, <code>CanNmPnResetTime</code>, <code>CanNmPnInfo</code> …) → PduR → COM → <code class="term">ComM_COMCbk_&lt;sn&gt;</code>, <code class="term">Com_ReceiveSignal</code>. ComM's requests: <code class="term">Com_SendSignal</code> → COM → PduR → NM user data.</p></div>
-  <div class="card m-nm"><p class="tag">R22-11 and later</p><h3>Through NmIf</h3><p><span class="term">NmIf</span> computes EIRA and ERA from the PNC bit vectors that the bus NMs pass up, and calls <code class="term">ComM_Nm_UpdateEIRA</code> and <code class="term">ComM_Nm_UpdateERA</code>. ComM passes its <span class="term">IRA</span> per channel with <code class="term">Nm_UpdateIRA</code>. The parameters moved to NmIf (<code>NmPnEiraCalcEnabled</code>, <code>NmPnResetTime</code> …, lesson 54).</p></div>
+  <div class="card m-nm"><p class="tag">R22-11 and later</p><h3>Through NmIf</h3><p><span class="term">NmIf</span> computes EIRA and ERA from the PNC bit vectors that the bus NMs pass up, and calls <code class="term">ComM_Nm_UpdateEIRA</code> and <code class="term">ComM_Nm_UpdateERA</code>. ComM passes its <span class="term">IRA</span> per channel with <code class="term">Nm_UpdateIRA</code>. The parameters moved to NmIf (<code>NmPnEiraCalcEnabled</code>, <code>NmPnResetTime</code> …, lesson 58).</p></div>
 </div>
 <ul>
 <li><strong>R21-11</strong>: the NmIf path appears as a draft (<code>Nm_UpdateIRA</code>, <code>ComM_Nm_UpdateEIRA</code>, <code>ComM_Nm_UpdateERA</code>), and the ComM change history says it "set the usage of ComSignals to obsolete": the requirements of the COM path and the container <code>ComMPncComSignal</code> are marked obsolete, as are the EIRA/ERA parameters of CanNm.</li>
@@ -60,7 +60,7 @@
 </ul>
 <p>What stays: the PNC state machine, the bit position rule, the filter mask idea, the reset timer and the gateway types. A project that moves forward keeps its PNC IDs and its NM PDU layout; it changes where the parameters live and drops the COM signals, the PduR routes and the COM I-PDUs of EIRA and ERA.</p>
 
-<div class="older"><p>Between 4.4.0 and R20-11 the COM path itself is the same. R20-11 adds, as drafts, the <span class="term">synchronized PNC shutdown</span> and <span class="term">PN learning</span> with <span class="term">dynamic PNC-to-channel mapping</span>, which still use the COM signals in that release (lessons 45 and 46). In 4.4.0 and R20-11 a <span class="term">PNC ID</span> lies between 8 and 63; R25-11 allows up to 511.</p></div>
+<div class="older"><p>Between 4.4.0 and R20-11 the COM path itself is the same. R20-11 adds, as drafts, the <span class="term">synchronized PNC shutdown</span> and <span class="term">PN learning</span> with <span class="term">dynamic PNC-to-channel mapping</span>, which still use the COM signals in that release (lessons 48 and 49). In 4.4.0 and R20-11 a <span class="term">PNC ID</span> lies between 8 and 63; R25-11 allows up to 511.</p></div>
 
 <div class="note">
 <p><strong>Things to notice.</strong> In the old path the bus NM does the PNC work and COM is only the courier: ComM never calls an NM function for a PNC. Every bit change costs a trip through PduR and COM, and ComM learns of it only in its next main function. The R25-11 path removes the courier, not the logic.</p>
@@ -102,7 +102,7 @@
     { from: 'COM', to: 'ComM', call: 'ComM_COMCbk_PncEira()', text: 'COM unpacks the signal <code>PncEira</code> and calls its notification, the ComM callback. ComM only notes that something changed.' },
     { ctx: 'ComM_MainFunction_BodyCan (BSW task)', from: 'ComM', to: 'COM', call: 'Com_ReceiveSignal(PncEira, &bits)', text: 'In its next main function ComM reads the signal with direction RX and kind EIRA.' },
     { from: 'COM', to: 'ComM', call: 'E_OK, bits = 0x01', ret: true, text: 'Byte (16 div 8) − 2 = 0, bit 16 mod 8 = 0: PNC Comfort is requested.' },
-    { from: 'ComM', note: 'Comfort: COMM_PNC_NO_COMMUNICATION → COMM_PNC_READY_SLEEP', text: 'An EIRA bit changed to 1 while the PNC was in no communication: the PNC enters ready sleep (lesson 41), and BswM can switch on the I-PDU groups of Comfort.' }
+    { from: 'ComM', note: 'Comfort: COMM_PNC_NO_COMMUNICATION → COMM_PNC_READY_SLEEP', text: 'An EIRA bit changed to 1 while the PNC was in no communication: the PNC enters ready sleep (lesson 44), and BswM can switch on the I-PDU groups of Comfort.' }
   ];
   const tx = [
     { ctx: 'SWC runnable (through the RTE)', from: 'SWC', to: 'ComM', call: 'ComM_RequestComMode(UserComfort, FULL)', text: '<code>BodyControl</code> requests full communication for <code>UserComfort</code>, which is mapped to PNC Comfort.' },

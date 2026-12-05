@@ -9,7 +9,7 @@
  */
 (function () {
   const PARTS = {
-    "The big picture": "Why ECUs need network and mode management, which modules do it, the example ECU, and one request through all of them.",
+    "The big picture": "Why ECUs need network and mode management, which modules do it, the example ECU, how an SWC talks to them through the RTE, and one request through all of them.",
     "ComM": "Users and channels, the channel state machine, who keeps a bus awake, the NM variants, communication allowed, Dcm, and inhibition.",
     "Network management": "How ECUs agree when a bus may sleep: the CanNm states and timers, the NM PDU, the optional features, NmIf and UdpNm.",
     "Bus state managers": "CanSM and EthSM: how a ComM mode becomes controller, transceiver and link states, and what starts above Ethernet.",
@@ -18,6 +18,7 @@
     "NM coordinator": "A gateway keeps several buses awake together and shuts them down at the same moment.",
     "Partial networking": "Partial network clusters: the PNC state machine, EIRA and ERA, selective wakeup, the PNC gateway, synchronized shutdown and PN learning.",
     "The flows end to end": "Four complete flows on the example ECU, call by call, with the execution context.",
+    "The SWC's view": "Every port that ComM, EcuM and BswM offer to an SWC, what each one is for, and how they changed from 4.2.2 to R25-11.",
     "The older way": "EcuM Fixed (4.3.1 and older) and PNC handling through COM signals (up to R20-11).",
     "Configuration": "The main containers and parameters, tied back to the features.",
     "Bits and state machines": "The low-level details for later: NM PDU bits and every state transition."
@@ -26,6 +27,9 @@
     { part: 'The big picture', file: '0001-what-network-and-mode-management-is-for.html', title: 'What network and mode management is for', min: 5 },
     { part: 'The big picture', file: '0002-the-modules-and-their-layers.html', title: 'The modules and their layers', min: 6 },
     { part: 'The big picture', file: '0003-the-example-ecu.html', title: 'The example ECU: a body gateway', min: 5 },
+    { part: 'The big picture', file: '0059-from-a-function-call-to-a-port.html', title: 'From a function call to a port', min: 7 },
+    { part: 'The big picture', file: '0060-three-ways-to-talk-through-the-rte.html', title: 'Three ways to talk through the RTE', min: 8 },
+    { part: 'The big picture', file: '0061-service-ports-when-the-server-is-a-bsw-module.html', title: 'Service ports: when the server is a BSW module', min: 7 },
     { part: 'The big picture', file: '0004-one-request-from-top-to-bottom.html', title: 'One request from top to bottom', min: 6 },
     { part: 'ComM', file: '0005-comm-users-and-channels.html', title: 'ComM users and channels', min: 6 },
     { part: 'ComM', file: '0006-the-comm-channel-state-machine.html', title: 'The ComM channel state machine', min: 8 },
@@ -73,6 +77,7 @@
     { part: 'The flows end to end', file: '0048-woken-by-another-ecu.html', title: 'Woken by another ECU', min: 8 },
     { part: 'The flows end to end', file: '0049-going-to-sleep.html', title: 'Going to sleep', min: 8 },
     { part: 'The flows end to end', file: '0050-a-pnc-request-across-the-gateway.html', title: 'A PNC request across the gateway', min: 8 },
+    { part: "The SWC's view", file: '0062-every-service-port-an-swc-can-use.html', title: 'Every service port an SWC can use', min: 9 },
     { part: 'The older way', file: '0051-ecum-fixed.html', title: 'EcuM Fixed', min: 8 },
     { part: 'The older way', file: '0052-ecum-fixed-and-flex-side-by-side.html', title: 'EcuM Fixed and EcuM Flex side by side', min: 6 },
     { part: 'The older way', file: '0053-pnc-through-com-signals.html', title: 'PNC through COM signals', min: 7 },

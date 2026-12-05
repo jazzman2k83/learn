@@ -26,7 +26,7 @@
 <div class="panel no-print" id="up"></div>
 
 <h2>Service Discovery and the SOME/IP course</h2>
-<p>Sd starts to offer a service only when two things are there: BswM has set the service as available (a rule of the kind shown in lesson 27), and the IP address is assigned. Then it begins its Initial Wait Phase and sends its first offer. If the address is no longer reported as assigned, Sd enters its Down Phase and the offers stop; when the address is reported assigned again, Sd starts over with the Initial Wait Phase. That happens when TcpIp goes offline, and also during a short link loss: in ONHOLD TcpIp keeps the address but reports it as on hold, and SoAd passes that on to Sd.</p>
+<p>Sd starts to offer a service only when two things are there: BswM has set the service as available (a rule of the kind shown in lesson 30), and the IP address is assigned. Then it begins its Initial Wait Phase and sends its first offer. If the address is no longer reported as assigned, Sd enters its Down Phase and the offers stop; when the address is reported assigned again, Sd starts over with the Initial Wait Phase. That happens when TcpIp goes offline, and also during a short link loss: in ONHOLD TcpIp keeps the address but reports it as on hold, and SoAd passes that on to Sd.</p>
 <p>The details belong to the <a href="https://jazzman2k83.github.io/learn/autosar/someip/">SOME/IP in AUTOSAR Classic</a> course: <a href="https://jazzman2k83.github.io/learn/autosar/someip/lessons/0012-the-sd-phases.html">the Sd phases</a>, <a href="https://jazzman2k83.github.io/learn/autosar/someip/lessons/0017-sd-and-bswm.html">Sd and BswM</a> and <a href="https://jazzman2k83.github.io/learn/autosar/someip/lessons/0021-socket-connections-and-routing-groups.html">socket connections and routing groups</a>.</p>
 
 <h2>UdpNm needs the path too</h2>
@@ -79,7 +79,7 @@ Stepper.create(document.getElementById('up'), {
     { at: [3, 4], text: 'TcpIp reports <code>EthSM_TcpIpModeIndication(TCPIP_STATE_ONLINE)</code>. EthSM enters ONLINE and reports full communication to ComM and the new sub-state to BswM.' },
     { at: [3, 2], text: 'With the address assigned, SoAd can open its socket connections. SoAd also passes the news on to its upper modules, among them Sd.' },
     { at: [2, 0], text: 'Sd starts the services BswM has marked as available: Initial Wait Phase, then the first offer. Clients start to look for the services they need.' },
-    { at: [1, 2], text: 'Once ComM has requested the network, UdpNm sends its NM PDUs through <code>SoAd_IfTransmit</code>, and the NM of lessons 12 to 20 runs on Ethernet as it does on CAN.' }
+    { at: [1, 2], text: 'Once ComM has requested the network, UdpNm sends its NM PDUs through <code>SoAd_IfTransmit</code>, and the NM of lessons 15 to 23 runs on Ethernet as it does on CAN.' }
   ]
 });
 

@@ -23,7 +23,7 @@ table.bytes td.m-comm { background: var(--m-comm-soft); border-color: var(--m-co
 <h1>The NM PDU</h1>
 <p class="lede">Every <span class="term">NM PDU</span> says three things: who sent it, a few control flags, and, on a bus with <span class="term">partial networking</span>, which <span class="term">PNC</span>s the sender requests. The rest of its bytes are free for the application.</p>
 
-<p>Lessons 13 and 14 used the <span class="term">NM PDU</span> only as a signal: it arrives, and the <span class="term">NM-Timeout Time</span> starts again. This lesson opens it. It shows the four parts of the PDU in a simple view; the meaning of each single control bit follows in lesson 57.</p>
+<p>Lessons 16 and 17 used the <span class="term">NM PDU</span> only as a signal: it arrives, and the <span class="term">NM-Timeout Time</span> starts again. This lesson opens it. It shows the four parts of the PDU in a simple view; the meaning of each single control bit follows in lesson 61.</p>
 
 <h2>Four parts in one PDU</h2>
 <p>The <span class="term">CanNm</span> specification shows an NM PDU of 8 bytes, the length of a classic CAN frame. Its bytes fall into four parts. The first two are the system bytes, which CanNm fills itself:</p>
@@ -65,7 +65,7 @@ table.bytes td.m-comm { background: var(--m-comm-soft); border-color: var(--m-co
 <p>The Door ECU (Source Node Identifier 0x21) and the Light ECU (0x22) send the same layout. The nodes of one bus need the same layout, because each of them reads the NM PDUs of all the others.</p>
 
 <h2>Try it</h2>
-<p>Pick a sender, switch its PNC requests and its active wakeup on and off, and click a byte to see what it holds. The Control Bit Vector is shown as one hex value here; lesson 57 takes it apart bit by bit.</p>
+<p>Pick a sender, switch its PNC requests and its active wakeup on and off, and click a byte to see what it holds. The Control Bit Vector is shown as one hex value here; lesson 61 takes it apart bit by bit.</p>
 <div class="panel no-print" id="pdu">
 <div class="pdu-controls">
 <label>Sender <select id="sender"><option value="0">Gateway</option><option value="1">Door ECU</option><option value="2">Light ECU</option></select></label>
@@ -77,7 +77,7 @@ table.bytes td.m-comm { background: var(--m-comm-soft); border-color: var(--m-co
 </div>
 
 <h2>The control bits in short</h2>
-<p>Most bits of the Control Bit Vector belong to features that later lessons explain: the <span class="term">Repeat Message Request</span> (asks all nodes to send their NM PDUs again; lesson 16), the <span class="term">NM Coordinator Sleep Ready Bit</span> (a gateway announces a coordinated shutdown; lesson 39), the <span class="term">PN Shutdown Request Bit</span> (announces that PNCs are released together; lesson 45) and the <span class="term">Partial Network Learning Bit</span> (starts the learning of PNCs; lesson 46). Two of them matter already now:</p>
+<p>Most bits of the Control Bit Vector belong to features that later lessons explain: the <span class="term">Repeat Message Request</span> (asks all nodes to send their NM PDUs again; lesson 19), the <span class="term">NM Coordinator Sleep Ready Bit</span> (a gateway announces a coordinated shutdown; lesson 42), the <span class="term">PN Shutdown Request Bit</span> (announces that PNCs are released together; lesson 48) and the <span class="term">Partial Network Learning Bit</span> (starts the learning of PNCs; lesson 49). Two of them matter already now:</p>
 <ul>
 <li>The <span class="term">Partial Network Information Bit</span> (the control bit that says the NM PDU carries a PNC bit vector) is always 1 in the NM PDUs a node sends when partial networking is enabled for it, and 0 otherwise. That is why the gateway's Control Bit Vector reads 0x40 in the panel.</li>
 <li>The <span class="term">Active Wakeup Bit</span> (a control bit set while the sender is in Network Mode because it requested the network itself) is set when CanNm enters <span class="term">Network Mode</span> from <span class="term">Bus-Sleep Mode</span> or <span class="term">Prepare Bus-Sleep Mode</span> because of a network request, and cleared when CanNm leaves Network Mode again. It is optional and must be enabled in the configuration.</li>

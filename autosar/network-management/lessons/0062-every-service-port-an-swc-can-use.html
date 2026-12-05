@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- learn-hub --><script src="../../../assets/hub.js"></script><link rel="stylesheet" href="../../../assets/hub-course.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every service port an SWC can use · Network Management</title>
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.4rem; margin: 0 0 0.8rem; }
+.needs button { width: 100%; text-align: left; padding: 0.45rem 0.7rem; line-height: 1.3; font-size: 0.85rem; }
+.needs button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.rels { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; margin: 0 0 0.8rem; font-family: var(--sans); font-size: 0.85rem; }
+.rels button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.answer { border: 1px solid var(--rule); border-left: 4px solid var(--m-rte); background: var(--paper); padding: 0.6rem 0.8rem; font-family: var(--sans); font-size: 0.85rem; }
+.answer dl { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: 0.25rem 0.8rem; margin: 0; }
+@media (max-width: 34rem) { .answer dl { grid-template-columns: minmax(0, 1fr); } }
+#finder { min-width: 0; max-width: 100%; }
+.answer dt { color: var(--muted); font-weight: 600; }
+.answer dd { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.answer dt, .answer dd { min-width: 0; }
+.answer code { overflow-wrap: anywhere; word-break: break-word; }
+.answer .rel { overflow-wrap: anywhere; margin: 0.5rem 0 0; padding: 0.4rem 0.6rem; background: var(--warn-soft); }
+.answer .rel.none { background: var(--sig-soft); }
+table.ports td:first-child { white-space: normal; overflow-wrap: anywhere; }
+table.ports td { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<nav class="learn-bar" aria-label="Course navigation"><a class="learn-home" href="../../../index.html">&larr; All courses</a><a class="learn-course" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><a class="learn-changes" href="../changes.html">What's new</a><button type="button" class="learn-theme" data-learn-theme>&#9790;</button></nav>
+<header class="topbar"><a class="brand" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><button type="button" class="theme-toggle" data-theme-toggle>☾ Dark</button></header>
+<main>
+
+<p class="kicker" data-kicker>Network Management</p>
+<h1>Every service port an SWC can use</h1>
+<p class="lede">Of all the modules in this course, only three offer <span class="term">service port</span>s to SWCs: <span class="term">ComM</span>, <span class="term">EcuM</span> and <span class="term">BswM</span>. This page lists every one of their ports, what an SWC does with it, when it exists, and what changed between 4.2.2 and R25-11.</p>
+
+<p>Lessons 4 to 6 explained ports, the three kinds of port interface and <span class="term">port-defined argument value</span>s. The lessons since then showed what each module does. This lesson puts the two together from the SWC's side. Read it as a map: each row links to the lesson that explains the behaviour behind the port.</p>
+
+<h2>Try it: which port do I need?</h2>
+<p>Choose what the SWC wants to do and the release of your project.</p>
+<div class="panel" id="finder">
+<div class="rels no-print"><span>Release:</span>
+<button type="button" aria-pressed="false" data-r="440">4.4.0</button>
+<button type="button" aria-pressed="false" data-r="2011">R20-11</button>
+<button type="button" aria-pressed="true" data-r="2511">R25-11</button>
+</div>
+<div class="needs no-print" id="needs"></div>
+<div class="answer" id="answer" aria-live="polite"></div>
+</div>
+
+<h2>ComM</h2>
+<p>ComM provides two ports per <span class="term">ComM user</span>, and further ports per <span class="term">channel</span> or for the whole ECU when the matching feature is switched on in its configuration. Ports with a port-defined argument value need no handle from the SWC.</p>
+<div class="table-wrap">
+<table class="data ports">
+<thead><tr><th>Port</th><th>Kind and interface</th><th>Content</th><th>Exists</th><th>Lesson</th></tr></thead>
+<tbody>
+<tr><td><code>UR_{user}</code></td><td>client-server, <code>ComM_UserRequest</code></td><td><code>RequestComMode</code>, <code>GetRequestedComMode</code>, <code>GetCurrentComMode</code>, <code>GetMaxComMode</code>, <code>GetCurrentPNCComMode</code>. Port-defined argument value: the user handle.</td><td>per user</td><td><a href="0005-comm-users-and-channels.html">8</a></td></tr>
+<tr><td><code>UM_{user}</code></td><td>mode switch, <code>ComM_CurrentMode</code></td><td>Mode group <code>currentMode</code> of type <code>ComMMode</code>: <code>COMM_FULL_COMMUNICATION</code>, <code>COMM_SILENT_COMMUNICATION</code>, <code>COMM_NO_COMMUNICATION</code>. For a user with several channels, the lowest of their modes.</td><td>per user</td><td><a href="0005-comm-users-and-channels.html">8</a></td></tr>
+<tr><td><code>CR_{channel}</code></td><td>sender-receiver, <code>ComM_CurrentChannelRequest_{channel}</code></td><td>Data element <code>fullComRequestors</code>: the users that currently request full communication on this channel.</td><td>per channel, if the notification is switched on for it</td><td><a href="0005-comm-users-and-channels.html">8</a></td></tr>
+<tr><td><code>modeLimitation</code></td><td>client-server, <code>ComM_ECUModeLimitation</code></td><td><code>LimitECUToNoComMode</code>, <code>ReadInhibitCounter</code>, <code>ResetInhibitCounter</code>, <code>SetECUGroupClassification</code>. For an SWC in the role of a mode manager of the ECU.</td><td>once, if mode limitation is switched on</td><td><a href="0011-communication-inhibition.html">14</a></td></tr>
+<tr><td><code>CL_{channel}</code></td><td>client-server, <code>ComM_ChannelLimitation</code></td><td><code>LimitChannelToNoComMode</code>, <code>GetInhibitionStatus</code>. Port-defined argument value: the channel.</td><td>per channel, if mode limitation is switched on</td><td><a href="0011-communication-inhibition.html">14</a></td></tr>
+<tr><td><code>CW_{channel}</code></td><td>client-server, <code>ComM_ChannelWakeup</code></td><td><code>PreventWakeUp</code>, <code>GetInhibitionStatus</code>. Port-defined argument value: the channel.</td><td>per channel, if wake up inhibition is switched on</td><td><a href="0011-communication-inhibition.html">14</a></td></tr>
+<tr><td><code>PncToChannelMapping</code></td><td>client-server, <code>ComM_PncToChannelMapping</code></td><td><code>GetPncToChannelMapping</code>, <code>UpdatePncToChannelMapping</code>, <code>ResetPncToChannelMapping</code> (operations marked draft).</td><td>once, if dynamic PNC-to-channel mapping is supported</td><td><a href="0046-pn-learning-and-dynamic-mapping.html">49</a></td></tr>
+<tr><td><code>ComM_DynamicPncToChannelMapping</code></td><td>client-server, <code>ComM_DynamicPncToChannelMapping</code></td><td><code>ComM_PnLearningRequest</code>, <code>ComM_UpdatePncMembership</code>: start PN learning, set this node's PNC membership.</td><td>once, if dynamic PNC-to-channel mapping is supported</td><td><a href="0046-pn-learning-and-dynamic-mapping.html">49</a></td></tr>
+</tbody>
+</table>
+</div>
+<p>The interfaces carry their own data types to the SWC: <code>ComM_ModeType</code>, <code>ComM_InhibitionStatusType</code> (bit 0 wake up inhibition, bit 1 limited to no communication), <code>ComM_UserHandleType</code> and <code>ComM_UserHandleArrayType</code>, all through <code>Rte_ComM_Type.h</code>.</p>
+
+<h2>EcuM</h2>
+<p>EcuM's ports are those of EcuM Flex, with one set per <span class="term">EcuM user</span>. Two of them carry the user number as port-defined argument value.</p>
+<div class="table-wrap">
+<table class="data ports">
+<thead><tr><th>Port</th><th>Kind and interface</th><th>Content</th><th>Exists</th><th>Lesson</th></tr></thead>
+<tbody>
+<tr><td><code>StateRequest_{user}</code></td><td>client-server, <code>EcuM_StateRequest</code></td><td><code>RequestRUN</code>, <code>ReleaseRUN</code>, <code>RequestPOSTRUN</code>, <code>ReleasePOSTRUN</code>. Port-defined argument value: the EcuM user.</td><td>per user</td><td><a href="0028-run-and-post-run-requests.html">31</a></td></tr>
+<tr><td><code>ShutdownTarget_{user}</code></td><td>client-server, <code>EcuM_ShutdownTarget</code></td><td><code>SelectShutdownTarget</code>, <code>GetShutdownTarget</code>, <code>GetLastShutdownTarget</code>, <code>SelectShutdownCause</code>, <code>GetShutdownCause</code>. There is no operation that starts a shutdown.</td><td>per user</td><td><a href="0029-shutdown-targets.html">32</a></td></tr>
+<tr><td><code>BootTarget_{user}</code></td><td>client-server, <code>EcuM_BootTarget</code></td><td><code>SelectBootTarget</code>, <code>GetBootTarget</code>: application or bootloader after the next reset.</td><td>per user</td><td><a href="0032-multi-core-and-the-bootloader.html">35</a></td></tr>
+<tr><td><code>AlarmClock_{user}</code></td><td>client-server, <code>EcuM_AlarmClock</code></td><td><code>SetRelWakeupAlarm</code>, <code>SetAbsWakeupAlarm</code>, <code>AbortWakeupAlarm</code>, <code>SetClock</code>. Port-defined argument value: the EcuM user.</td><td>per user, if the alarm clock is present</td><td><a href="0031-the-alarm-clock.html">34</a></td></tr>
+<tr><td><code>time</code></td><td>client-server, <code>EcuM_Time</code></td><td><code>GetCurrentTime</code>, <code>GetWakeupTime</code>: the time of the EcuM clock.</td><td>once</td><td><a href="0031-the-alarm-clock.html">34</a></td></tr>
+<tr><td><code>currentMode</code></td><td>mode switch, <code>EcuM_CurrentMode</code></td><td>Mode group <code>currentMode</code> of type <code>EcuM_Mode</code>: <code>STARTUP</code> (initial), <code>RUN</code>, <code>POST_RUN</code>, <code>SLEEP</code>, <code>SHUTDOWN</code>. With EcuM Flex and ECU Mode Handling, EcuM switches it when BswM sets a state with <code>EcuM_SetState</code>.</td><td>once</td><td><a href="0028-run-and-post-run-requests.html">31</a></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>BswM</h2>
+<p>BswM is different: it brings no fixed interfaces of its own for mode handling. The interfaces are defined by the SWCs of the project, and BswM's configuration refers to them. Each port name is built from names in BswM's configuration.</p>
+<div class="table-wrap">
+<table class="data ports">
+<thead><tr><th>BswM port</th><th>Kind</th><th>What the SWC does</th><th>Lesson</th></tr></thead>
+<tbody>
+<tr><td><code>modeRequestPort_{…}</code></td><td>required port of BswM, sender-receiver</td><td>The SWC writes a requested mode with <code>Rte_Write</code> on its own provided port; for BswM this is a <span class="term">mode request</span> that its rules evaluate.</td><td><a href="0027-bswm-as-the-glue.html">30</a></td></tr>
+<tr><td><code>modeSwitchPort_{…}</code></td><td>provided port of BswM, mode switch</td><td>BswM is the mode manager of the resulting mode; an action switches it, and the SWC follows as mode user.</td><td><a href="0027-bswm-as-the-glue.html">30</a></td></tr>
+<tr><td><code>modeNotificationPort_{…}</code></td><td>required port of BswM, mode switch</td><td>BswM follows a mode that someone else (for example an SWC) switches, and uses it in its rules.</td><td><a href="0027-bswm-as-the-glue.html">30</a></td></tr>
+<tr><td><code>ClientServiceRequest_{…}</code>, <code>ServerServiceRequest_{…}</code> and two mode switch ports for the subscription states</td><td>sender-receiver and mode switch</td><td>Service Discovery control by SWCs: the SOME/IP course covers it in <a href="https://jazzman2k83.github.io/learn/autosar/someip/lessons/0017-sd-and-bswm.html">Sd and BswM</a>.</td><td>–</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>No ports at all</h2>
+<p><span class="term">NmIf</span>, <span class="term">CanNm</span>, <span class="term">UdpNm</span>, <span class="term">CanSM</span> and <span class="term">EthSM</span> have no service ports in any release covered here. An SWC never talks to them directly: it asks ComM for communication and BswM for modes, and those modules call the others. NM user data reaches an SWC only as COM signals (<a href="0018-remote-sleep-car-wakeup-and-user-data.html">lesson 21</a>); the NmIf functions for user data are for BSW modules. Dcm has service ports too, for diagnostics; its link to ComM runs below the RTE (<a href="0010-dcm-keeps-the-channel-awake.html">lesson 13</a>).</p>
+
+<h2>What changed between the releases</h2>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th>Change</th><th>4.2.2, 4.4.0</th><th>R20-11</th><th>R21-11 to R23-11</th><th>R24-11, R25-11</th></tr></thead>
+<tbody>
+<tr><td><code>GetCurrentPNCComMode</code> in <code>ComM_UserRequest</code></td><td>no</td><td colspan="3">yes, with the errors for no PNC and several PNCs</td></tr>
+<tr><td>Error names in <code>ComM_UserRequest</code></td><td><code>E_MODE_LIMITATION</code></td><td colspan="2"><code>E_MODE_LIMITATION</code>, <code>E_MULTIPLE_PNC_ASSIGNED</code>, <code>E_NO_PNC_ASSIGNED</code></td><td><code>COMM_E_MODE_LIMITATION</code>, <code>COMM_E_MULTIPLE_PNC_ASSIGNED</code>, <code>COMM_E_NO_PNC_ASSIGNED</code> (same values)</td></tr>
+<tr><td>Port <code>PncToChannelMapping</code></td><td>no</td><td colspan="3">yes (operations draft)</td></tr>
+<tr><td>PN learning ports</td><td>no</td><td><code>PnLearningRequest</code> and <code>UpdatePncMembership</code>, each with its own interface</td><td colspan="2"><code>ComM_DynamicPncToChannelMapping</code> with both operations; R21-11 still lists the two old ones as obsolete, R22-11 removed them</td></tr>
+<tr><td>EcuM ports</td><td colspan="4">unchanged: same ports, interfaces, operations and modes</td></tr>
+<tr><td>BswM ports for Service Discovery</td><td colspan="2">no</td><td>from R23-11</td><td>yes</td></tr>
+<tr><td><code>Rte_Call</code> and <code>Rte_Switch</code> without return value</td><td>no</td><td colspan="3">possible, if the call point or mode switch point is configured so</td></tr>
+</tbody>
+</table>
+</div>
+<p>Everything else on this page (the ports <code>UR</code>, <code>UM</code>, <code>CR</code>, <code>CL</code>, <code>CW</code> and <code>modeLimitation</code> with their operations, the mode group <code>ComMMode</code>, BswM's mode request, mode switch and mode notification ports) is the same in 4.2.2, 4.4.0, R20-11 and R25-11. The <a href="../reference/release-differences.html">release differences</a> sheet collects these rows with the rest of the course.</p>
+
+<div class="note">
+<p><strong>Things to notice.</strong> An SWC reaches network and mode management only through ComM, EcuM and BswM. Ports that act on one object (a user, a channel) carry that object as port-defined argument value; ports for the whole ECU do not. Many ports exist only if a feature is switched on, so an SWC that needs them depends on the ECU's configuration. Between releases, the ports stayed stable; what moved were error names and the PNC-related additions.</p>
+</div>
+
+<h2>Check yourself <span class="opt">optional</span></h2>
+<p>Answer from memory.</p>
+<div id="quiz" class="no-print"></div>
+
+<p class="source">Source: <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_COMManager.pdf">Specification of Communication Manager, R25-11</a>, chapters 7.10.3 and 8.7; <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_ECUStateManager.pdf">Specification of ECU State Manager, R25-11</a>, chapters 7.7 and 8.8; <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_BSWModeManager.pdf">Specification of BSW Mode Manager, R25-11</a>, chapters 7.6, 7.8 and 8.7; for the release rows the same specifications of 4.2.2, 4.4.0 and R20-11 to R24-11, and the Specification of RTE of 4.4.0, R20-11 and R25-11.</p>
+
+<nav class="course" data-nav></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+<script src="../assets/glossary.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+(function () {
+  // r: per-release note (440, 2011, 2511); null = same in all three; 'NA' marks a need that does not exist in that release
+  const N = [
+    { q: 'Keep the bus of my function awake', port: 'UR_{user} (ComM_UserRequest)', kind: 'client-server', call: 'Rte_Call_<port>_RequestComMode(COMM_FULL_COMMUNICATION); later COMM_NO_COMMUNICATION to release it', l: 8,
+      r: { 440: 'Same. If the request is held back by an inhibition the call returns RTE_E_ComM_UserRequest_E_MODE_LIMITATION.', 2011: 'Same. If the request is held back by an inhibition the call returns RTE_E_ComM_UserRequest_E_MODE_LIMITATION.', 2511: 'If the request is held back by an inhibition the call returns RTE_E_ComM_UserRequest_COMM_E_MODE_LIMITATION (renamed in R24-11).' } },
+    { q: 'Know when communication is available', port: 'UM_{user} (ComM_CurrentMode)', kind: 'mode switch', call: 'a runnable started on entering COMM_FULL_COMMUNICATION, or Rte_Mode_<port>_currentMode()', l: 8, r: null },
+    { q: 'Know the mode of my PNC', port: 'UR_{user} (ComM_UserRequest)', kind: 'client-server', call: 'Rte_Call_<port>_GetCurrentPNCComMode(&mode)', l: 44,
+      r: { 440: 'NA:Not available in 4.4.0. GetCurrentComMode returns the mode of the user\'s channels only.', 2011: 'New in R20-11. Errors E_NO_PNC_ASSIGNED and E_MULTIPLE_PNC_ASSIGNED.', 2511: 'Errors COMM_E_NO_PNC_ASSIGNED and COMM_E_MULTIPLE_PNC_ASSIGNED (named without COMM_ up to R23-11).' } },
+    { q: 'Stop this ECU from waking a network', port: 'CW_{channel} (ComM_ChannelWakeup)', kind: 'client-server', call: 'Rte_Call_<port>_PreventWakeUp(TRUE)', l: 14, r: null, extra: 'Only if wake up inhibition is switched on in ComM.' },
+    { q: 'Keep a channel or the ECU in no communication', port: 'CL_{channel} (ComM_ChannelLimitation) or modeLimitation (ComM_ECUModeLimitation)', kind: 'client-server', call: 'Rte_Call_<port>_LimitChannelToNoComMode(TRUE) or Rte_Call_<port>_LimitECUToNoComMode(TRUE)', l: 14, r: null, extra: 'Only if mode limitation is switched on in ComM.' },
+    { q: 'See who keeps a channel awake', port: 'CR_{channel} (ComM_CurrentChannelRequest_{channel})', kind: 'sender-receiver', call: 'Rte_Read_<port>_fullComRequestors(&requestors)', l: 8, r: null, extra: 'Only for channels with this notification switched on.' },
+    { q: 'Keep the ECU running', port: 'StateRequest_{user} (EcuM_StateRequest)', kind: 'client-server', call: 'Rte_Call_<port>_RequestRUN(), Rte_Call_<port>_ReleaseRUN()', l: 31, r: null },
+    { q: 'Do some work before the ECU goes down', port: 'StateRequest_{user} (EcuM_StateRequest)', kind: 'client-server', call: 'Rte_Call_<port>_RequestPOSTRUN() before ReleaseRUN, then ReleasePOSTRUN', l: 31, r: null },
+    { q: 'Choose how the ECU goes down next time', port: 'ShutdownTarget_{user} (EcuM_ShutdownTarget)', kind: 'client-server', call: 'Rte_Call_<port>_SelectShutdownTarget(target, mode)', l: 32, r: null, extra: 'This selects only; no port operation starts a shutdown.' },
+    { q: 'Wake the ECU up later', port: 'AlarmClock_{user} (EcuM_AlarmClock)', kind: 'client-server', call: 'Rte_Call_<port>_SetRelWakeupAlarm(time)', l: 34, r: null, extra: 'Only if the alarm clock is present.' },
+    { q: 'Follow the ECU mode', port: 'currentMode (EcuM_CurrentMode)', kind: 'mode switch', call: 'Rte_Mode_<port>_currentMode() == RTE_MODE_EcuM_Mode_RUN, or runnables started on a mode switch', l: 31, r: null },
+    { q: 'Ask BswM for an application mode', port: 'modeRequestPort_{…} of BswM', kind: 'sender-receiver', call: 'Rte_Write_<port>_<data element>(requestedMode)', l: 30, r: null, extra: 'The interface is defined by the project; BswM\'s configuration refers to it.' },
+    { q: 'Change the PNC-to-channel mapping, PN learning', port: 'PncToChannelMapping, ComM_DynamicPncToChannelMapping', kind: 'client-server', call: 'Rte_Call_<port>_UpdatePncToChannelMapping(…), Rte_Call_<port>_ComM_PnLearningRequest()', l: 49,
+      r: { 440: 'NA:Not available in 4.4.0.', 2011: 'R20-11 has PncToChannelMapping, and for learning the two ports PnLearningRequest and UpdatePncMembership with interfaces of their own (merged in R21-11).', 2511: 'Mapping operations marked draft. One port for learning since R21-11.' } },
+    { q: 'Read or write NM user data', port: 'none', kind: '–', call: 'through COM signals that are mapped into the NM user data, with Rte_Write / Rte_Read on ordinary sender-receiver ports', l: 21, r: null, extra: 'NmIf and the bus NMs have no service ports.' }
+  ];
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const needs = document.getElementById('needs');
+  const answer = document.getElementById('answer');
+  const lessons = window.Course ? window.Course.LESSONS : [];
+  let cur = 0, rel = '2511';
+  N.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = n.q; b.dataset.i = i;
+    b.addEventListener('click', () => { cur = i; render(); });
+    needs.appendChild(b);
+  });
+  document.querySelectorAll('#finder .rels button').forEach((b) => b.addEventListener('click', () => { rel = b.dataset.r; render(); }));
+  function render() {
+    needs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.i) === cur)));
+    document.querySelectorAll('#finder .rels button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === rel)));
+    const n = N[cur];
+    const note = n.r ? n.r[rel] : 'Same in 4.4.0, R20-11 and R25-11.';
+    const na = note.startsWith('NA:');
+    const l = lessons[n.l - 1];
+    const link = l ? '<a href="' + l.file + '">lesson ' + n.l + '</a>' : 'lesson ' + n.l;
+    answer.innerHTML = '<dl>' +
+      '<dt>Port</dt><dd><code>' + esc(n.port) + '</code></dd>' +
+      '<dt>Kind</dt><dd>' + esc(n.kind) + '</dd>' +
+      '<dt>SWC writes</dt><dd><code>' + esc(n.call) + '</code></dd>' +
+      (n.extra ? '<dt>Condition</dt><dd>' + esc(n.extra) + '</dd>' : '') +
+      '<dt>Explained in</dt><dd>' + link + '</dd></dl>' +
+      '<p class="rel' + (na ? ' none' : '') + '">' + esc(na ? note.slice(3) : note) + '</p>';
+  }
+  render();
+})();
+
+Quiz.mount(document.getElementById('quiz'), [
+  {
+    prompt: 'Which module offers an SWC a port to request the bus?',
+    options: ['ComM, port UR_{user}', 'CanNm, port NetworkRequest', 'CanSM, port RequestComMode'],
+    answer: 0,
+    why: 'Only ComM, EcuM and BswM have service ports. CanNm and CanSM are reached through ComM.'
+  },
+  {
+    prompt: 'Which EcuM ports carry the user number as port-defined argument value?',
+    options: ['StateRequest_{user} and AlarmClock_{user}', 'All EcuM ports, currentMode included', 'Only ShutdownTarget_{user}'],
+    answer: 0,
+    why: 'RUN and POST_RUN requests and the alarm clock belong to a user, so these ports carry the user number.'
+  },
+  {
+    prompt: 'What changed in the EcuM ports between 4.4.0 and R25-11?',
+    options: ['Nothing that an SWC sees', 'The alarm clock port was added', 'currentMode lost POST_RUN'],
+    answer: 0,
+    why: 'Ports, interfaces, operations and the modes of EcuM_Mode are the same in all releases covered.'
+  }
+]);
+</script>
+<footer class="learn-notice">Unofficial course, written with AI and not fully reviewed yet: it can contain mistakes. No warranty. <a href="../../../about.html">About</a></footer>
+</body>
+</html>

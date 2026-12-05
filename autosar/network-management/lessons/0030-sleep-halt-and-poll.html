@@ -20,7 +20,7 @@
 <p>This lesson follows the <span class="term">SLEEP phase</span> from going to sleep, through the two ways of sleeping, to the restart after a wakeup.</p>
 
 <h2>Sleep modes</h2>
-<p>A <span class="term">sleep mode</span> (a configured low-power mode of the ECU) is selected together with the SLEEP target. Each sleep mode names an MCU mode (a low-power setting of the microcontroller driver), the <span class="term">wakeup source</span>s (configured sources of wakeups such as a CAN transceiver or a pin, lesson 33) that may end it, and whether the CPU stops:</p>
+<p>A <span class="term">sleep mode</span> (a configured low-power mode of the ECU) is selected together with the SLEEP target. Each sleep mode names an MCU mode (a low-power setting of the microcontroller driver), the <span class="term">wakeup source</span>s (configured sources of wakeups such as a CAN transceiver or a pin, lesson 36) that may end it, and whether the CPU stops:</p>
 <div class="cards">
   <div class="card m-ecum"><p class="tag">CPU stopped</p><h3><span class="term">HALT</span></h3><p>The CPU is suspended, halted or powered off. EcuM runs no code until a wakeup interrupt brings the CPU back. This is the Halt sequence.</p></div>
   <div class="card m-ecum"><p class="tag">CPU keeps running</p><h3><span class="term">POLL</span></h3><p>The CPU keeps running, typically at a much lower clock. EcuM loops and asks the wakeup sources that need polling whether they saw a wakeup. This is the Poll sequence.</p></div>
@@ -36,7 +36,7 @@
 <p>In <strong>Poll</strong>, EcuM sets the MCU mode and then loops: it calls the callout <code class="term">EcuM_SleepActivity</code> (integrator code that runs on each pass of the poll loop) and <code>EcuM_CheckWakeupHook</code> for every wakeup source that needs polling, until a wakeup is pending or validated. It reports the new wakeup state to BswM with <code>BswM_EcuM_CurrentWakeup</code>.</p>
 
 <h2>Leaving sleep: WakeupRestart</h2>
-<p>After a wakeup event EcuM leaves the sleep through the <span class="term">WakeupRestart sequence</span> (the steps back to normal operation): it restores the normal MCU mode, reads the pending wakeup events, disarms the sources that woke the ECU with <code>EcuM_DisableWakeupSources</code> (the others stay armed), calls <code>EcuM_AL_DriverRestart</code> to re-initialize the drivers that need it, and releases its resource. Now the other tasks run again, <code>EcuM_GoDownHaltPoll</code> returns <code>E_OK</code>, and the wakeup is validated in the main function of EcuM (lesson 34).</p>
+<p>After a wakeup event EcuM leaves the sleep through the <span class="term">WakeupRestart sequence</span> (the steps back to normal operation): it restores the normal MCU mode, reads the pending wakeup events, disarms the sources that woke the ECU with <code>EcuM_DisableWakeupSources</code> (the others stay armed), calls <code>EcuM_AL_DriverRestart</code> to re-initialize the drivers that need it, and releases its resource. Now the other tasks run again, <code>EcuM_GoDownHaltPoll</code> returns <code>E_OK</code>, and the wakeup is validated in the main function of EcuM (lesson 37).</p>
 <p>A check started by an interrupt runs under a check-wakeup timer. If all these timers expire without a wakeup event, EcuM goes back to GoSleep and sleeps again, and reports the runtime error <code>ECUM_E_WAKEUP_TIMEOUT</code>. A hardware reset or a power cycle during Halt or Poll is not a wakeup of this kind: the ECU starts again from the STARTUP phase.</p>
 
 <h2>Try it</h2>
@@ -102,7 +102,7 @@
     { ctx: 'wakeup interrupt (ISR)', from: 'Callouts', to: 'EcuM', call: 'EcuM_CheckWakeup(' + W + ')', text: 'A frame on body CAN: the transceiver raises the wakeup interrupt, and integrator code in the ISR calls EcuM_CheckWakeup.' },
     { from: 'EcuM', to: 'Callouts', call: 'EcuM_CheckWakeupHook(' + W + ')', text: 'EcuM calls the callout that knows which driver to ask.' },
     { from: 'Callouts', to: 'EcuM', call: 'EcuM_StartCheckWakeup(' + W + ')', text: 'This starts the check-wakeup timer: the ECU must not go down before the driver has checked the source.' },
-    { from: 'Callouts', to: 'CanIf, CanTrcv', call: 'CanIf_CheckWakeup(' + W + ')', text: 'The driver chain checks the transceiver (lesson 35 follows it in detail).' },
+    { from: 'Callouts', to: 'CanIf, CanTrcv', call: 'CanIf_CheckWakeup(' + W + ')', text: 'The driver chain checks the transceiver (lesson 38 follows it in detail).' },
     { from: 'CanIf, CanTrcv', to: 'EcuM', call: 'EcuM_SetWakeupEvent(' + W + ')', text: 'The transceiver driver confirms a wakeup and reports it. The check-wakeup timer is cancelled.' },
     { ctx: 'after the halt', from: 'EcuM', to: 'Callouts', call: 'EcuM_CheckRamHash()', text: 'The RAM checksum is compared: a long sleep must not have corrupted the RAM.' }
   ];
@@ -120,7 +120,7 @@
     { from: 'EcuM', to: 'Callouts', call: 'EcuM_DisableWakeupSources(' + W + ')', text: 'The source that woke the ECU is disarmed; the others stay armed, so later wakeups still work.' },
     { from: 'EcuM', to: 'Callouts', call: 'EcuM_AL_DriverRestart()', text: 'Drivers that need it are initialized again.' },
     { from: 'EcuM', to: 'OS', call: 'ReleaseResource(RES_AUTOSAR_ECUM_0)', text: 'The scheduler is unlocked: all other tasks may run again.' },
-    { from: 'EcuM', to: 'BswM', call: 'E_OK', ret: true, text: 'EcuM_GoDownHaltPoll returns: the ECU has left the sleep. The pending wakeup is validated in the EcuM main function next (lesson 34).' }
+    { from: 'EcuM', to: 'BswM', call: 'E_OK', ret: true, text: 'EcuM_GoDownHaltPoll returns: the ECU has left the sleep. The pending wakeup is validated in the EcuM main function next (lesson 37).' }
   ];
   const story = (k) => goSleep.concat(k === 'poll' ? poll : halt, restart);
   const seq = Sequence.create(document.getElementById('seq'), { lanes, focus: ['EcuM'], steps: story('halt') });

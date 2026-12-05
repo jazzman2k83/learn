@@ -50,10 +50,10 @@
 
 <h2>Typical actions</h2>
 <div class="cards">
-  <div class="card m-comm"><p class="tag">ComM</p><h3>Allow communication</h3><p><code class="term">ComM_CommunicationAllowed</code> for a channel (lesson 9), and <code class="term">ComM_RequestComMode</code> for a ComM user that the configuration gives to BswM: BswM itself can keep a channel requested.</p></div>
+  <div class="card m-comm"><p class="tag">ComM</p><h3>Allow communication</h3><p><code class="term">ComM_CommunicationAllowed</code> for a channel (lesson 12), and <code class="term">ComM_RequestComMode</code> for a ComM user that the configuration gives to BswM: BswM itself can keep a channel requested.</p></div>
   <div class="card m-com"><p class="tag">COM</p><h3>Switch I-PDU groups</h3><p>Start and stop <span class="term">I-PDU groups</span> in COM (<code>Com_IpduGroupStart</code>, <code>Com_IpduGroupStop</code>) when a channel enters or leaves full communication; similar actions switch deadline monitoring.</p></div>
   <div class="card m-ecum"><p class="tag">EcuM</p><h3>Shut down or sleep</h3><p><code class="term">EcuM_SelectShutdownTarget</code> (selects where the next shutdown leads: off, reset or a sleep mode), then <code class="term">EcuM_GoDownHaltPoll</code> (carries out the selected shutdown target).</p></div>
-  <div class="card m-bswm"><p class="tag">startup</p><h3>Initialize the rest</h3><p>An EcuM driver init list for the BSW initialized by BswM, <code>Rte_Start</code>, and user callouts for anything else (lesson 26).</p></div>
+  <div class="card m-bswm"><p class="tag">startup</p><h3>Initialize the rest</h3><p>An EcuM driver init list for the BSW initialized by BswM, <code>Rte_Start</code>, and user callouts for anything else (lesson 29).</p></div>
 </div>
 <p>BswM can do much more, for example control Service Discovery or switch Ethernet switch port groups; this course uses it only as the glue between the modules shown here.</p>
 

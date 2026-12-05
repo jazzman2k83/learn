@@ -48,7 +48,7 @@ ol.toc li[hidden] { display: none; }
 <p><strong>How to read a recipe.</strong> Each step names the <span class="term">configuration container</span> and the <span class="term">configuration parameter</span> entries to set. The tables give each parameter with the path of its container below it, its <span class="term">multiplicity</span>, what to set and the lesson that explains it. The values are those of the example gateway of <a href="../lessons/0003-the-example-ecu.html">lesson 3</a>: channels <code>BodyCan</code> = 0, <code>ChassisCan</code> = 1, <code>Eth</code> = 2, PNCs Comfort = 16 and Lighting = 17. Values marked "e.g." are not fixed by the example and only have to satisfy the rules shown. All times are in seconds. Rule IDs such as <code>ECUC_Nm_00252</code> and <code>SWS_ComM_00825</code> point to chapter 10 and chapter 7 of the R25-11 specification of the module.</p>
 </div>
 
-<p>See also the <a href="index.html">configuration help overview</a>, the <a href="troubleshooting.html">troubleshooting guide</a>, the <a href="../reference/nm-timers.html">timer sheet</a> and the configuration maps of <a href="../lessons/0055-configuration-map-comm-and-nm.html">lesson 55</a> and <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">lesson 56</a>.</p>
+<p>See also the <a href="index.html">configuration help overview</a>, the <a href="troubleshooting.html">troubleshooting guide</a>, the <a href="../reference/nm-timers.html">timer sheet</a> and the configuration maps of <a href="../lessons/0055-configuration-map-comm-and-nm.html">lesson 59</a> and <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">lesson 60</a>.</p>
 
 <div class="filterbar no-print">
 <label>Filter <input type="text" id="q" class="search" placeholder="a parameter, module or word, e.g. NmPnResetTime"></label>
@@ -110,7 +110,7 @@ ol.toc li[hidden] { display: none; }
 <div class="ptable" data-k="r1d"></div></li>
 <li><p><strong>EcuM: the wakeup source.</strong> A <span class="term">wakeup source</span> for the bus, so that a wakeup on body CAN reaches ComM. Recipe 3 completes it with <span class="term">wakeup validation</span>.</p>
 <div class="ptable" data-k="r1e"></div></li>
-<li><p><strong>BswM: the glue.</strong> BswM rules, not parameters of these modules, decide when ComM may communicate on the channel and which <span class="term">I-PDU group</span> entries run: typically a <code>BswMComMIndication</code> for <code>BodyCan</code> as mode request source, and the actions <code>BswMComMAllowCom</code> (with <code>BswMComMAllowChannelRef</code> → <code>BodyCan</code>) and <code>BswMPduGroupSwitch</code>. See <a href="../lessons/0009-communication-allowed-and-bswm.html">lesson 9</a> and <a href="../lessons/0027-bswm-as-the-glue.html">lesson 27</a>.</p></li>
+<li><p><strong>BswM: the glue.</strong> BswM rules, not parameters of these modules, decide when ComM may communicate on the channel and which <span class="term">I-PDU group</span> entries run: typically a <code>BswMComMIndication</code> for <code>BodyCan</code> as mode request source, and the actions <code>BswMComMAllowCom</code> (with <code>BswMComMAllowChannelRef</code> → <code>BodyCan</code>) and <code>BswMPduGroupSwitch</code>. See <a href="../lessons/0009-communication-allowed-and-bswm.html">lesson 12</a> and <a href="../lessons/0027-bswm-as-the-glue.html">lesson 30</a>.</p></li>
 </ol>
 
 <h3>Check</h3>
@@ -133,7 +133,7 @@ ol.toc li[hidden] { display: none; }
 
 <div class="older"><p>Up to R23-11 a CanIf receive or transmit L-PDU names its upper layer itself: <code>CanIfRxPduUserRxIndicationUL</code> and <code>CanIfTxPduUserTxConfirmationUL</code> = <code>CAN_NM</code> for the NM PDUs (4.4.0, R20-11). R24-11 deleted both parameters; in R25-11 CanIf passes every PDU to the <span class="term">LSduR</span>, which forwards the NM PDUs to CanNm. The LSduR configuration is not part of this course.</p></div>
 
-<p class="small">Explained in lessons <a href="../lessons/0005-comm-users-and-channels.html">5</a>, <a href="../lessons/0008-nm-variants-per-channel.html">8</a>, <a href="../lessons/0014-the-nm-timers.html">14</a>, <a href="../lessons/0015-the-nm-pdu.html">15</a>, <a href="../lessons/0019-nmif-the-dispatcher.html">19</a>, <a href="../lessons/0021-cansm-the-state-machine.html">21</a>, <a href="../lessons/0055-configuration-map-comm-and-nm.html">55</a>, <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">56</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0005-comm-users-and-channels.html">8</a>, <a href="../lessons/0008-nm-variants-per-channel.html">11</a>, <a href="../lessons/0014-the-nm-timers.html">17</a>, <a href="../lessons/0015-the-nm-pdu.html">18</a>, <a href="../lessons/0019-nmif-the-dispatcher.html">22</a>, <a href="../lessons/0021-cansm-the-state-machine.html">24</a>, <a href="../lessons/0055-configuration-map-comm-and-nm.html">59</a>, <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">60</a>.</p>
 </section>
 
 <!-- ============================================================ 2 -->
@@ -152,7 +152,7 @@ ol.toc li[hidden] { display: none; }
 <div class="ptable" data-k="r2c"></div></li>
 <li><p><strong>CanNm and UdpNm: partial networking in the bus NM.</strong></p>
 <div class="ptable" data-k="r2d"></div></li>
-<li><p><strong>Only for an ECU with a <span class="term">selective wakeup</span> transceiver</strong> (the Light ECU of <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">lesson 43</a>, not the gateway): the <span class="term">wakeup frame</span> pattern in CanTrcv and the PN switches in CanIf and CanSM.</p>
+<li><p><strong>Only for an ECU with a <span class="term">selective wakeup</span> transceiver</strong> (the Light ECU of <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">lesson 46</a>, not the gateway): the <span class="term">wakeup frame</span> pattern in CanTrcv and the PN switches in CanIf and CanSM.</p>
 <div class="ptable" data-k="r2e"></div></li>
 </ol>
 
@@ -179,7 +179,7 @@ ol.toc li[hidden] { display: none; }
 
 <div class="older"><p>Up to R24-11 <code>ComMPncEnabled</code> is one switch for the whole ComM configuration, in <code>ComMConfigSet</code> (<code>ECUC_ComM_00878</code>); R25-11 sets it per <code>ComMChannel</code> (<code>ECUC_ComM_00901</code>). In 4.4.0 and R20-11 <code>ComMPncId</code> ranges from 8 to 63, and CanNm and UdpNm compute EIRA and ERA and hand them to ComM through COM signals; recipe 6 moves such a configuration forward.</p></div>
 
-<p class="small">Explained in lessons <a href="../lessons/0040-why-partial-networking.html">40</a>, <a href="../lessons/0041-the-comm-pnc-state-machine.html">41</a>, <a href="../lessons/0042-eira-and-era.html">42</a>, <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">43</a>, <a href="../lessons/0044-the-pnc-gateway.html">44</a>, <a href="../lessons/0057-the-nm-pdu-bit-by-bit.html">57</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0040-why-partial-networking.html">43</a>, <a href="../lessons/0041-the-comm-pnc-state-machine.html">44</a>, <a href="../lessons/0042-eira-and-era.html">45</a>, <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">46</a>, <a href="../lessons/0044-the-pnc-gateway.html">47</a>, <a href="../lessons/0057-the-nm-pdu-bit-by-bit.html">61</a>.</p>
 </section>
 
 <!-- ============================================================ 3 -->
@@ -217,7 +217,7 @@ ol.toc li[hidden] { display: none; }
 <li>The sleep mode the ECU sleeps in must enable the source in its <code>EcuMWakeupSourceMask</code>; otherwise the transceiver may detect the wakeup but EcuM does not act on it.</li>
 </ul>
 
-<p class="small">Explained in lessons <a href="../lessons/0033-wakeup-sources-and-their-states.html">33</a>, <a href="../lessons/0034-wakeup-validation.html">34</a>, <a href="../lessons/0035-can-wakeup-end-to-end.html">35</a>, <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">56</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0033-wakeup-sources-and-their-states.html">36</a>, <a href="../lessons/0034-wakeup-validation.html">37</a>, <a href="../lessons/0035-can-wakeup-end-to-end.html">38</a>, <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">60</a>.</p>
 </section>
 
 <!-- ============================================================ 4 -->
@@ -262,7 +262,7 @@ ol.toc li[hidden] { display: none; }
 
 <div class="older"><p>The interface between Dcm and ComM is the same from 4.2.2 to R25-11.</p></div>
 
-<p class="small">Explained in lessons <a href="../lessons/0008-nm-variants-per-channel.html">8</a>, <a href="../lessons/0010-dcm-keeps-the-channel-awake.html">10</a>, <a href="../lessons/0011-communication-inhibition.html">11</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0008-nm-variants-per-channel.html">11</a>, <a href="../lessons/0010-dcm-keeps-the-channel-awake.html">13</a>, <a href="../lessons/0011-communication-inhibition.html">14</a>.</p>
 </section>
 
 <!-- ============================================================ 5 -->
@@ -271,7 +271,7 @@ ol.toc li[hidden] { display: none; }
 <p class="mods">NmIf · CanNm</p>
 <p class="goal"><strong>Goal.</strong> The <span class="term">NM coordinator</span> in NmIf keeps <code>BodyCan</code> and <code>ChassisCan</code> awake together and shuts them down so that both reach <span class="term">Bus-Sleep Mode</span> at the same time.</p>
 
-<div class="warn"><p><strong>Decide first: NM coordinator or partial networking in NmIf.</strong> R25-11 NmIf supports basic functionality plus either the NM coordinator or partial networking, not both (NmIf specification, chapter 7; <code>NmPartialNetworkSupportEnabled</code> can only be <code>true</code> while <code>NmCoordinatorSupportEnabled</code> is <code>false</code>, <code>ECUC_Nm_00253</code>). The example gateway uses partial networking (recipe 2) and therefore has no NM coordinator; lessons 37 to 39 show it in a configuration without partial networking in NmIf. A configuration following this recipe therefore does without NmIf partial networking, or the combination has to be clarified with the supplier of the NmIf.</p></div>
+<div class="warn"><p><strong>Decide first: NM coordinator or partial networking in NmIf.</strong> R25-11 NmIf supports basic functionality plus either the NM coordinator or partial networking, not both (NmIf specification, chapter 7; <code>NmPartialNetworkSupportEnabled</code> can only be <code>true</code> while <code>NmCoordinatorSupportEnabled</code> is <code>false</code>, <code>ECUC_Nm_00253</code>). The example gateway uses partial networking (recipe 2) and therefore has no NM coordinator; lessons 40 to 42 show it in a configuration without partial networking in NmIf. A configuration following this recipe therefore does without NmIf partial networking, or the combination has to be clarified with the supplier of the NmIf.</p></div>
 
 <h3>Steps</h3>
 <ol class="steps">
@@ -305,12 +305,12 @@ ol.toc li[hidden] { display: none; }
 <ul>
 <li><code>NmChannelSleepMaster</code> = <code>true</code> on a CAN bus with other NM nodes: the coordinator would treat the bus as always ready to sleep and ignore the Brake ECU. It is meant for buses whose sleep only this ECU decides, such as a LIN bus where it is the master.</li>
 <li>Changing a CanNm timer without recomputing <code>NmGlobalCoordinatorTime</code>: the buses then no longer fall asleep together.</li>
-<li><code>NmCoordinatorSyncSupport</code> is only needed when another coordinator sits on one of the buses (nested sub-buses, <a href="../lessons/0039-nested-sub-buses-and-aborting-a-shutdown.html">lesson 39</a>).</li>
+<li><code>NmCoordinatorSyncSupport</code> is only needed when another coordinator sits on one of the buses (nested sub-buses, <a href="../lessons/0039-nested-sub-buses-and-aborting-a-shutdown.html">lesson 42</a>).</li>
 </ul>
 
 <div class="older"><p>In 4.4.0 and R20-11 an NmIf supports either basic functionality alone or basic functionality plus the NM coordinator; partial networking is then computed in CanNm and UdpNm, so a gateway can coordinate its buses and use PNCs. From R21-11 on NmIf offers the coordinator or partial networking.</p></div>
 
-<p class="small">Explained in lessons <a href="../lessons/0037-coordinating-several-buses.html">37</a>, <a href="../lessons/0038-coordinated-shutdown-and-shutdown-timers.html">38</a>, <a href="../lessons/0039-nested-sub-buses-and-aborting-a-shutdown.html">39</a>, and in the <a href="../reference/nm-timers.html#nmif">timer sheet</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0037-coordinating-several-buses.html">40</a>, <a href="../lessons/0038-coordinated-shutdown-and-shutdown-timers.html">41</a>, <a href="../lessons/0039-nested-sub-buses-and-aborting-a-shutdown.html">42</a>, and in the <a href="../reference/nm-timers.html#nmif">timer sheet</a>.</p>
 </section>
 
 <!-- ============================================================ 6 -->
@@ -361,7 +361,7 @@ ol.toc li[hidden] { display: none; }
 
 <div class="older"><p>The NmIf path came as a draft in R21-11, which declared the COM signal path obsolete; R22-11 removed the COM signal path. From R22-11 on the PNC reset time is <code>NmPnResetTime</code> in NmIf.</p></div>
 
-<p class="small">Explained in lessons <a href="../lessons/0042-eira-and-era.html">42</a>, <a href="../lessons/0053-pnc-through-com-signals.html">53</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a>, and in the <a href="../reference/release-differences.html">release differences</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0042-eira-and-era.html">45</a>, <a href="../lessons/0053-pnc-through-com-signals.html">57</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a>, and in the <a href="../reference/release-differences.html">release differences</a>.</p>
 </section>
 
 <!-- ============================================================ 7 -->
@@ -389,11 +389,11 @@ ol.toc li[hidden] { display: none; }
 
 <h3>Pitfalls</h3>
 <ul>
-<li>Ethernet hardware that can request a wakeup or sleep on the network is handled with <code>ComMWakeupSleepRequestEnabled</code> on the ComM channel and <code>EthSMWakeupSleepOnDatalineEnabled</code> on the EthSM network; leave them off for a plain link (<a href="../lessons/0023-ethsm-from-offline-to-online.html">lesson 23</a>).</li>
+<li>Ethernet hardware that can request a wakeup or sleep on the network is handled with <code>ComMWakeupSleepRequestEnabled</code> on the ComM channel and <code>EthSMWakeupSleepOnDatalineEnabled</code> on the EthSM network; leave them off for a plain link (<a href="../lessons/0023-ethsm-from-offline-to-online.html">lesson 26</a>).</li>
 <li>UdpNm has no bus load reduction; there is no counterpart of <code>CanNmMsgReducedTime</code>.</li>
 </ul>
 
-<p class="small">Explained in lessons <a href="../lessons/0020-udpnm-nm-on-ethernet.html">20</a>, <a href="../lessons/0023-ethsm-from-offline-to-online.html">23</a>, <a href="../lessons/0024-above-ethsm-when-the-link-comes-up.html">24</a>, <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">56</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0020-udpnm-nm-on-ethernet.html">23</a>, <a href="../lessons/0023-ethsm-from-offline-to-online.html">26</a>, <a href="../lessons/0024-above-ethsm-when-the-link-comes-up.html">27</a>, <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">60</a>.</p>
 </section>
 
 <!-- ============================================================ 8 -->
@@ -424,7 +424,7 @@ ol.toc li[hidden] { display: none; }
 <li>A bus that never sleeps is rarely a timer problem: some node, user or active diagnostics still keeps the network requested. See the <a href="troubleshooting.html">troubleshooting guide</a>.</li>
 </ul>
 
-<p class="small">Explained in lessons <a href="../lessons/0008-nm-variants-per-channel.html">8</a>, <a href="../lessons/0013-the-cannm-states.html">13</a>, <a href="../lessons/0014-the-nm-timers.html">14</a>, and in the <a href="../reference/nm-timers.html">timer sheet</a>.</p>
+<p class="small">Explained in lessons <a href="../lessons/0008-nm-variants-per-channel.html">11</a>, <a href="../lessons/0013-the-cannm-states.html">16</a>, <a href="../lessons/0014-the-nm-timers.html">17</a>, and in the <a href="../reference/nm-timers.html">timer sheet</a>.</p>
 </section>
 
 <p class="source">Source: AUTOSAR CP R25-11, chapters 7 and 10 of the SWS of ComM, NmIf, CanNm, UdpNm, CanSM, EthSM, EcuM, CanIf, CanTrcv and Dcm, and the Foundation NM protocol (PRS); for recipe 6 also the 4.4.0 and R20-11 SWS of ComM, CanNm and UdpNm.</p>

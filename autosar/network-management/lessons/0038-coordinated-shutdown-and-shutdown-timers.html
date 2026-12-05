@@ -30,21 +30,21 @@ table.calc td.warn { color: var(--bad); white-space: normal; }
 <p class="lede">When nobody needs any bus of the cluster any more, the <span class="term">NM coordinator</span> does not release all of them at once. It holds each bus a little longer, so that the slow buses and the fast buses all reach <span class="term">Bus-Sleep Mode</span> at the same moment.</p>
 
 <div class="warn">
-<p><strong>A different configuration of the gateway.</strong> As in lesson 37, the body gateway is shown configured <em>without</em> partial networking in NmIf (a project without PNCs, or an older release). In R25-11 an NmIf supports either the NM coordinator or partial networking, not both.</p>
+<p><strong>A different configuration of the gateway.</strong> As in lesson 40, the body gateway is shown configured <em>without</em> partial networking in NmIf (a project without PNCs, or an older release). In R25-11 an NmIf supports either the NM coordinator or partial networking, not both.</p>
 </div>
 
-<p>Lesson 37 showed how the coordinator keeps the buses of an <span class="term">NM coordination cluster</span> awake. This lesson shows the other half: how it lets them go, and how the delays per bus are calculated.</p>
+<p>Lesson 40 showed how the coordinator keeps the buses of an <span class="term">NM coordination cluster</span> awake. This lesson shows the other half: how it lets them go, and how the delays per bus are calculated.</p>
 
 <h2>When the shutdown starts</h2>
 <p>The coordinator checks all the time whether every bus of the cluster is either ready to sleep or already in <span class="term">Bus-Sleep Mode</span>. "Ready to sleep" means two things for a bus: <span class="term">ComM</span> has released it with <code class="term">Nm_NetworkRelease</code>, and its bus NM has reported a <span class="term">Remote Sleep Indication</span> (no other ECU on that bus still requests it). As soon as this is true for the whole cluster, the coordinator starts the <span class="term">coordinated shutdown</span> (releasing the awake buses of the cluster one by one, with a calculated delay each, so that they reach Bus-Sleep Mode at the same time) on all buses that are still awake.</p>
-<p>Buses that are already asleep take no part; they are only watched. If the cluster has a synchronizing network, the coordinator waits for a suitable moment on it first; lesson 39 explains that case. The example gateway has none, so its shutdown starts at once.</p>
+<p>Buses that are already asleep take no part; they are only watched. If the cluster has a synchronizing network, the coordinator waits for a suitable moment on it first; lesson 42 explains that case. The example gateway has none, so its shutdown starts at once.</p>
 
 <h2>Why the buses need different delays</h2>
 <p>A released bus does not fall asleep at once. With CanNm or UdpNm it first stays in <span class="term">Ready Sleep State</span> until the <span class="term">NM-Timeout Time</span> has run out, then in <span class="term">Prepare Bus-Sleep Mode</span> for the <span class="term">Wait Bus-Sleep Time</span>. The specification calls the sum, the time from the release to Bus-Sleep Mode, the shutdown time of the channel, <code class="term">TSHUTDOWN_CHANNEL</code> (the time a bus needs from its release until it is in bus sleep; for CanNm and UdpNm the time in Ready Sleep State plus the time in Prepare Bus-Sleep Mode).</p>
 <p>The three buses of the gateway have different timers, so their shutdown times differ. If the coordinator released all three at the same moment, the fastest bus would sleep first and the slowest last. To make them sleep together, it starts a <span class="term">shutdown timer</span> (one timer per bus: the delay before the coordinator releases that bus) for every awake bus and releases the bus only when its timer expires.</p>
 
 <h2>The calculation</h2>
-<p>All timers are derived from one value for the whole coordination, the <span class="term">global coordinator time</span> (the total time the coordinated shutdown may take, from its start until all buses sleep; it is configured in NmIf, see lesson 55). For each bus:</p>
+<p>All timers are derived from one value for the whole coordination, the <span class="term">global coordinator time</span> (the total time the coordinated shutdown may take, from its start until all buses sleep; it is configured in NmIf, see lesson 59). For each bus:</p>
 <div class="note">
 <p><strong>shutdown timer of a bus = global coordinator time − <code class="term">TSHUTDOWN_CHANNEL</code> of that bus</strong></p>
 <p>The bus with the longest shutdown time gets the shortest timer, the fastest bus the longest one. Released this way, every bus reaches Bus-Sleep Mode when the global coordinator time is over. That only works if the global coordinator time is at least the longest shutdown time of all coordinated buses; the specification requires that. A global coordinator time of 0 makes every timer 0: all buses are released at once and fall asleep one after the other.</p>
@@ -119,10 +119,10 @@ table.calc td.warn { color: var(--bad); white-space: normal; }
 <p>The specification says plainly that absolute synchronization cannot be reached. The coordinator and the bus NMs run in <span class="term">main function</span> cycles, timers have a resolution, and on a bus that is not cyclic such as CAN or Ethernet, the moment of the last <span class="term">NM PDU</span> before the release varies by up to one message cycle. Correctly configured, the buses fall asleep as close together as these limits allow. Making the global coordinator time longer than needed is allowed: all buses then simply stay awake longer before they sleep together.</p>
 
 <h2>Gateways below other gateways</h2>
-<p>A gateway can itself sit on a bus that another coordinator watches, for example a sub-gateway below the central gateway. Then the lower gateway must not start its shutdown on its own: it waits until the coordinator above tells it to. That signal is the <span class="term">NM Coordinator Sleep Ready Bit</span> (a bit in the NM PDU with which a coordinator tells the coordinators below it to start their coordinated shutdown). Lesson 39 shows how it travels down the chain, and what happens when somebody needs a bus again in the middle of a shutdown.</p>
+<p>A gateway can itself sit on a bus that another coordinator watches, for example a sub-gateway below the central gateway. Then the lower gateway must not start its shutdown on its own: it waits until the coordinator above tells it to. That signal is the <span class="term">NM Coordinator Sleep Ready Bit</span> (a bit in the NM PDU with which a coordinator tells the coordinators below it to start their coordinated shutdown). Lesson 42 shows how it travels down the chain, and what happens when somebody needs a bus again in the middle of a shutdown.</p>
 
 <div class="older">
-<p>Up to R24-11 (also in 4.4.0 and R20-11) a shutdown timer is started for every awake channel of the cluster. Since R25-11 the specification says: for every awake, actively coordinated channel. The difference only matters for a gateway with passively coordinated channels, which lesson 39 introduces. The formula is the same in all three releases.</p>
+<p>Up to R24-11 (also in 4.4.0 and R20-11) a shutdown timer is started for every awake channel of the cluster. Since R25-11 the specification says: for every awake, actively coordinated channel. The difference only matters for a gateway with passively coordinated channels, which lesson 42 introduces. The formula is the same in all three releases.</p>
 </div>
 
 <div class="note">

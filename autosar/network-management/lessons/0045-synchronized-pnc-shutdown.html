@@ -22,10 +22,10 @@
 <h1>Synchronized PNC shutdown</h1>
 <p class="lede">In a hierarchy of <span class="term">PNC gateway</span>s, the release of a <span class="term">PNC</span> creeps from level to level, one reset time at a time, and the ECUs leave the PNC at different moments. A synchronized shutdown lets the top of the hierarchy announce the end to everyone at once.</p>
 
-<p>Lesson 44 built the hierarchy of top-level coordinator, intermediate coordinators and leaf nodes. This lesson shows the problem a release runs into there, and the message and calls that R25-11 adds to solve it.</p>
+<p>Lesson 47 built the hierarchy of top-level coordinator, intermediate coordinators and leaf nodes. This lesson shows the problem a release runs into there, and the message and calls that R25-11 adds to solve it.</p>
 
 <h2>A release takes one reset time per level</h2>
-<p>Take Comfort in the hierarchy of lesson 44: a <span class="term">top-level PNC coordinator</span> on Ethernet, the body gateway as <span class="term">intermediate PNC coordinator</span> (<code>Eth</code> passive, <code>BodyCan</code> active), and the Door ECU as <span class="term">PNC leaf node</span>. (In the example ECU itself both channels are active and the gateway is the top-level coordinator; the coordinator above is added here to show all three roles.) The Door ECU releases Comfort, and nobody else requests it. Nothing announces the release; every coordinator only notices that a bit is no longer repeated:</p>
+<p>Take Comfort in the hierarchy of lesson 47: a <span class="term">top-level PNC coordinator</span> on Ethernet, the body gateway as <span class="term">intermediate PNC coordinator</span> (<code>Eth</code> passive, <code>BodyCan</code> active), and the Door ECU as <span class="term">PNC leaf node</span>. (In the example ECU itself both channels are active and the gateway is the top-level coordinator; the coordinator above is added here to show all three roles.) The Door ECU releases Comfort, and nobody else requests it. Nothing announces the release; every coordinator only notices that a bit is no longer repeated:</p>
 <ol>
 <li>The gateway's <span class="term">ERA</span> bit for body CAN falls to 0 after one <span class="term">PNC reset timer</span> period. The gateway stops reporting Comfort upwards, but it keeps sending Comfort on body CAN: the top-level coordinator still mirrors it on Ethernet.</li>
 <li>One reset time later, the top-level coordinator's ERA bit falls. It releases Comfort and stops sending it.</li>
@@ -62,7 +62,7 @@
 <li>A new request wins. If the PNC is requested again, locally or by a received NM PDU, before the message is out, NmIf removes it from its list. An intermediate coordinator does not forward a shutdown while a local user or an active channel still requests the PNC; it can request the network again instead.</li>
 <li>A PN shutdown message received on an active channel is a design error: CanNm reports it as a runtime error and treats the NM PDU as an ordinary one.</li>
 <li>In the example ECU as configured, with <code>BodyCan</code> and <code>Eth</code> both active, the body gateway is the top-level coordinator: it sends the PN shutdown message itself, on body CAN and on Ethernet.</li>
-<li>For PNCs handled in one direction only, or mapped to a channel for transmission only (lesson 44), no synchronized shutdown takes place.</li>
+<li>For PNCs handled in one direction only, or mapped to a channel for transmission only (lesson 47), no synchronized shutdown takes place.</li>
 </ul>
 
 <div class="older">

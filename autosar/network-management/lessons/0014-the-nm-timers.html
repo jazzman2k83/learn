@@ -17,7 +17,7 @@
 <h1>The NM timers</h1>
 <p class="lede">Four timers drive the <span class="term">CanNm</span> states: how often a node sends, how long it repeats, how long silence must last, and how long the bus calms down. With them you can predict when a bus falls asleep.</p>
 
-<p>Lesson 13 named the transitions; this lesson gives them their times. All nodes of one bus should use the same values for the last two timers, because these decide when everybody sleeps.</p>
+<p>Lesson 16 named the transitions; this lesson gives them their times. All nodes of one bus should use the same values for the last two timers, because these decide when everybody sleeps.</p>
 
 <h2>Four timers</h2>
 <div class="table-wrap">
@@ -68,7 +68,7 @@
 <h2>Immediate transmissions</h2>
 <p>When an ECU actively requests the network while the bus sleeps or calms down, it wants the others to wake quickly. CanNm can then start with an <span class="term">immediate transmission</span> (a burst of a configured number of NM PDUs sent with a short cycle of their own, the first one at once). After the burst the node continues with the Message Cycle Time.</p>
 <p>This applies when the node's own network request brings it into the Repeat Message State, that is a request in Bus-Sleep Mode or Prepare Bus-Sleep Mode. A node that enters the Repeat Message State through a passive startup or a received NM PDU sends at the normal cycle, and its first NM PDU can be delayed by a configured offset, so that nodes waking at the same moment do not all send at once.</p>
-<p>One case is left open. The R25-11 protocol rule for immediate transmissions also names a <span class="term">Repeat Message Request</span> (the control bit that sends every node back into the Repeat Message State; lesson 16) as a trigger, while its rule for the offset names only the network request. The specification does not settle which of the two holds after a Repeat Message Request.</p>
+<p>One case is left open. The R25-11 protocol rule for immediate transmissions also names a <span class="term">Repeat Message Request</span> (the control bit that sends every node back into the Repeat Message State; lesson 19) as a trigger, while its rule for the offset names only the network request. The specification does not settle which of the two holds after a Repeat Message Request.</p>
 <div class="older">
 <p>Up to R24-11 the CanNm specification holds the rules for immediate transmissions and the offset itself and names one trigger only: the network request in Bus-Sleep Mode or Prepare Bus-Sleep Mode. R25-11 CanNm refers to the Network Management protocol specification for them.</p>
 </div>

@@ -17,7 +17,7 @@
 <h1>Power on to full communication</h1>
 <p class="lede">The body gateway is switched on. From the reset to the first NM PDU on body CAN, <span class="term">EcuM</span> starts the ECU, <span class="term">BswM</span> allows communication, and a request of <code>UserComfort</code> travels through <span class="term">ComM</span>, <span class="term">CanSM</span> and <span class="term">CanNm</span> until BswM starts the I-PDU groups.</p>
 
-<p>This is the first of four complete flows on the example ECU of <a href="0003-the-example-ecu.html">lesson 3</a>. Every call, its caller and its order are taken from the R25-11 specifications; where they leave a choice to the integrator, the step says so. The flow puts together what lessons 4, 9, 21, 26 and 27 taught one piece at a time.</p>
+<p>This is the first of four complete flows on the example ECU of <a href="0003-the-example-ecu.html">lesson 3</a>. Every call, its caller and its order are taken from the R25-11 specifications; where they leave a choice to the integrator, the step says so. The flow puts together what lessons 7, 12, 24, 29 and 30 taught one piece at a time.</p>
 
 <h2>The starting point</h2>
 <p>The battery has just been connected: a power-on reset. Nothing runs yet; there is no OS, no scheduler, no RTE. All three buses sleep. The <span class="term">wakeup source</span> of this start is <code>ECUM_WKSOURCE_POWER</code>, which EcuM derives from the reset reason. The SWC <code>BodyControl</code> will request the Comfort functions as soon as it runs.</p>
@@ -28,10 +28,10 @@
 
 <h2>The four phases</h2>
 <div class="cards">
-  <div class="card m-ecum"><p class="tag">EcuM · lesson 26</p><h3>From reset to BswM</h3><p><code class="term">EcuM_Init</code> runs the <span class="term">StartPreOS Sequence</span> and starts the OS. The first task calls <code class="term">EcuM_StartupTwo</code>, which starts the <span class="term">SchM</span> and initializes BswM. From here on the <span class="term">UP phase</span> runs, and BswM is in charge.</p></div>
-  <div class="card m-bswm"><p class="tag">BswM · lessons 9, 27</p><h3>Initialize, allow, start</h3><p>BswM's <span class="term">action list</span> entries initialize the rest of the <span class="term">BSW</span>, start the RTE and set <span class="term">communication allowed</span> with <code class="term">ComM_CommunicationAllowed</code>. Which rule does what, and in which order, is the integrator's configuration.</p></div>
-  <div class="card m-comm"><p class="tag">ComM · lessons 4, 6, 41</p><h3>The request</h3><p><code class="term">ComM_RequestComMode</code> only stores the request. In <code>ComM_MainFunction_BodyCan</code> the <span class="term">PNC</span> Comfort enters <code class="term">COMM_PNC_REQUESTED</code>, the channel enters <code class="term">COMM_FULL_COMMUNICATION</code>, and ComM calls CanSM first, then <code class="term">Nm_NetworkRequest</code>.</p></div>
-  <div class="card m-sm"><p class="tag">CanSM, CanNm · lessons 13, 21</p><h3>Bus up, mode back up</h3><p>CanSM starts transceiver and controller and reports <code class="term">COMM_FULL_COMMUNICATION</code>; CanNm enters the <span class="term">Repeat Message State</span> and sends the first <span class="term">NM PDU</span>. BswM, told by ComM, starts the I-PDU groups.</p></div>
+  <div class="card m-ecum"><p class="tag">EcuM · lesson 29</p><h3>From reset to BswM</h3><p><code class="term">EcuM_Init</code> runs the <span class="term">StartPreOS Sequence</span> and starts the OS. The first task calls <code class="term">EcuM_StartupTwo</code>, which starts the <span class="term">SchM</span> and initializes BswM. From here on the <span class="term">UP phase</span> runs, and BswM is in charge.</p></div>
+  <div class="card m-bswm"><p class="tag">BswM · lessons 12, 30</p><h3>Initialize, allow, start</h3><p>BswM's <span class="term">action list</span> entries initialize the rest of the <span class="term">BSW</span>, start the RTE and set <span class="term">communication allowed</span> with <code class="term">ComM_CommunicationAllowed</code>. Which rule does what, and in which order, is the integrator's configuration.</p></div>
+  <div class="card m-comm"><p class="tag">ComM · lessons 7, 9, 44</p><h3>The request</h3><p><code class="term">ComM_RequestComMode</code> only stores the request. In <code>ComM_MainFunction_BodyCan</code> the <span class="term">PNC</span> Comfort enters <code class="term">COMM_PNC_REQUESTED</code>, the channel enters <code class="term">COMM_FULL_COMMUNICATION</code>, and ComM calls CanSM first, then <code class="term">Nm_NetworkRequest</code>.</p></div>
+  <div class="card m-sm"><p class="tag">CanSM, CanNm · lessons 16, 24</p><h3>Bus up, mode back up</h3><p>CanSM starts transceiver and controller and reports <code class="term">COMM_FULL_COMMUNICATION</code>; CanNm enters the <span class="term">Repeat Message State</span> and sends the first <span class="term">NM PDU</span>. BswM, told by ComM, starts the I-PDU groups.</p></div>
 </div>
 
 <h2>What the specification leaves to the integrator</h2>
@@ -45,10 +45,10 @@
 <p>The order of the SWC's request and BswM's permission does not matter: if the request comes first, the channel simply waits in <code class="term">COMM_NO_COM_REQUEST_PENDING</code> until communication is allowed.</p>
 
 <h2>The other two buses</h2>
-<p>PNC Comfort also uses <code>Eth</code>, so the same main function work runs in <code>ComM_MainFunction_Eth</code>: ComM calls <code>EthSM_RequestComMode</code> and <code class="term">Nm_NetworkRequest</code> for <code>Eth</code>, NmIf passes it on as <code class="term">UdpNm_NetworkRequest</code>, and <span class="term">EthSM</span> brings the link up (<a href="0023-ethsm-from-offline-to-online.html">lesson 23</a>). Chassis CAN stays asleep: no user needs it yet, and nothing in NmIf ties it to the other buses. The gateway has no <span class="term">NM coordinator</span>, because it uses partial networking in NmIf (<a href="0003-the-example-ecu.html">lesson 3</a>); even a coordinator would keep only buses awake that are already awake (<a href="0037-coordinating-several-buses.html">lesson 37</a>).</p>
+<p>PNC Comfort also uses <code>Eth</code>, so the same main function work runs in <code>ComM_MainFunction_Eth</code>: ComM calls <code>EthSM_RequestComMode</code> and <code class="term">Nm_NetworkRequest</code> for <code>Eth</code>, NmIf passes it on as <code class="term">UdpNm_NetworkRequest</code>, and <span class="term">EthSM</span> brings the link up (<a href="0023-ethsm-from-offline-to-online.html">lesson 26</a>). Chassis CAN stays asleep: no user needs it yet, and nothing in NmIf ties it to the other buses. The gateway has no <span class="term">NM coordinator</span>, because it uses partial networking in NmIf (<a href="0003-the-example-ecu.html">lesson 3</a>); even a coordinator would keep only buses awake that are already awake (<a href="0037-coordinating-several-buses.html">lesson 40</a>).</p>
 
 <div class="older">
-<p>The start-up sequence of EcuM Flex is the same in 4.4.0 and R20-11. Two details of this flow differ. In 4.4.0 and R20-11 CanNm calls <code>CanIf_Transmit</code> directly; the LSduR between them exists from R24-11. And up to R20-11 ComM did not use <code class="term">Nm_UpdateIRA</code>: the Comfort bit reached the NM PDU through a COM signal (<a href="0053-pnc-through-com-signals.html">lesson 53</a>). With EcuM Fixed (4.3.1 and older), EcuM itself allowed communication on entering RUN (<a href="0051-ecum-fixed.html">lesson 51</a>).</p>
+<p>The start-up sequence of EcuM Flex is the same in 4.4.0 and R20-11. Two details of this flow differ. In 4.4.0 and R20-11 CanNm calls <code>CanIf_Transmit</code> directly; the LSduR between them exists from R24-11. And up to R20-11 ComM did not use <code class="term">Nm_UpdateIRA</code>: the Comfort bit reached the NM PDU through a COM signal (<a href="0053-pnc-through-com-signals.html">lesson 57</a>). With EcuM Fixed (4.3.1 and older), EcuM itself allowed communication on entering RUN (<a href="0051-ecum-fixed.html">lesson 55</a>).</p>
 </div>
 
 <div class="note">
@@ -78,7 +78,7 @@ Sequence.create(document.getElementById('seq'), {
   focus: ['EcuM', 'BswM', 'ComM'],
   steps: pad([
     { ctx: 'after reset: startup code, no OS', from: 'EcuM', note: 'EcuM_Init(), called by the startup code',
-      text: 'The startup code has set up a stack and initialized the C variables. It calls <code>EcuM_Init</code>; EcuM now runs the StartPreOS Sequence (<a href="0026-startup.html">lesson 26</a>).' },
+      text: 'The startup code has set up a stack and initialized the C variables. It calls <code>EcuM_Init</code>; EcuM now runs the StartPreOS Sequence (<a href="0026-startup.html">lesson 29</a>).' },
     { from: 'EcuM', note: 'EcuM_AL_DriverInitZero, PB configuration, EcuM_AL_DriverInitOne',
       text: 'Init block 0, the post-build configuration with its consistency check, then init block I. Which drivers are in the two callouts is the integrator\'s choice; they only prepare what the OS needs.' },
     { from: 'EcuM', note: 'reset reason → wakeup source ECUM_WKSOURCE_POWER',
@@ -98,17 +98,17 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'BswM', note: 'actions: NvM, COM, ComM, NmIf, CanNm, CanSM, EthSM ..., Rte_Start()',
       text: 'Further actions initialize NvM, COM and the communication stack and start the RTE. The order is the integrator\'s. After its initialization ComM has every channel in COMM_NO_COMMUNICATION with communication not allowed; CanNm is in Bus-Sleep Mode with the network released.' },
     { ctx: 'EcuM_MainFunction', from: 'EcuM', to: 'BswM', call: 'BswM_EcuM_CurrentWakeup(ECUM_WKSOURCE_POWER, ECUM_WKSTATUS_VALIDATED)',
-      text: 'EcuM handles the wakeup source from the reset reason in its main function. Power needs no validation in the example, so EcuM reports it as validated at once (<a href="0034-wakeup-validation.html">lesson 34</a>).' },
+      text: 'EcuM handles the wakeup source from the reset reason in its main function. Power needs no validation in the example, so EcuM reports it as validated at once (<a href="0034-wakeup-validation.html">lesson 37</a>).' },
     { ctx: 'BswM rule evaluation', from: 'BswM', note: 'rule: startup done, wakeup validated → action list',
       text: 'A rule configured by the integrator becomes true. Whether BswM evaluates it at once or in its next main function is configured per mode request.' },
     { from: 'BswM', to: 'ComM', call: 'ComM_CommunicationAllowed(BodyCan, TRUE)',
-      text: 'The action list allows communication on <code>BodyCan</code>, and in the same way on <code>ChassisCan</code> and <code>Eth</code> (<a href="0009-communication-allowed-and-bswm.html">lesson 9</a>). ComM stores the flag; no channel is requested yet, so nothing else happens.' },
+      text: 'The action list allows communication on <code>BodyCan</code>, and in the same way on <code>ChassisCan</code> and <code>Eth</code> (<a href="0009-communication-allowed-and-bswm.html">lesson 12</a>). ComM stores the flag; no channel is requested yet, so nothing else happens.' },
     { ctx: 'BodyControl runnable (task)', from: 'SWC', to: 'RTE', call: 'Rte_Call_<port>_RequestComMode(COMM_FULL_COMMUNICATION)',
       text: 'Now the RTE runs the SWC. <code>BodyControl</code> calls its port connected to ComM\'s port <code>UR_UserComfort</code>.' },
     { from: 'RTE', to: 'ComM', call: 'ComM_RequestComMode(UserComfort, COMM_FULL_COMMUNICATION)',
-      text: 'The RTE adds the user handle and calls ComM. ComM stores the request and returns E_OK; the work follows in its main function (<a href="0004-one-request-from-top-to-bottom.html">lesson 4</a>).' },
+      text: 'The RTE adds the user handle and calls ComM. ComM stores the request and returns E_OK; the work follows in its main function (<a href="0004-one-request-from-top-to-bottom.html">lesson 7</a>).' },
     { ctx: 'ComM_MainFunction_BodyCan', from: 'ComM', note: 'PNC Comfort: COMM_PNC_NO_COMMUNICATION → COMM_PNC_REQUESTED',
-      text: 'PNC actions come before channel actions. A user of Comfort requests full communication, so the PNC enters COMM_PNC_REQUESTED (<a href="0041-the-comm-pnc-state-machine.html">lesson 41</a>).' },
+      text: 'PNC actions come before channel actions. A user of Comfort requests full communication, so the PNC enters COMM_PNC_REQUESTED (<a href="0041-the-comm-pnc-state-machine.html">lesson 44</a>).' },
     { from: 'ComM', to: 'BswM', call: 'BswM_ComM_CurrentPNCMode(Comfort, COMM_PNC_REQUESTED)',
       text: 'Every PNC state change is reported to BswM.' },
     { from: 'ComM', to: 'NmIf', call: 'Nm_UpdateIRA(BodyCan, IRA = 0x01)',
@@ -120,19 +120,19 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'ComM', note: 'sub-state COMM_FULL_COM_NETWORK_REQUESTED',
       text: 'A user needs the channel, so full communication starts in COMM_FULL_COM_NETWORK_REQUESTED.' },
     { from: 'ComM', to: 'NmIf', call: 'Nm_NetworkRequest(BodyCan)',
-      text: 'On entering that sub-state, with the NM variant FULL, ComM requests the network (<a href="0007-network-requested-and-ready-sleep.html">lesson 7</a>).' },
+      text: 'On entering that sub-state, with the NM variant FULL, ComM requests the network (<a href="0007-network-requested-and-ready-sleep.html">lesson 10</a>).' },
     { from: 'NmIf', to: 'CanNm', call: 'CanNm_NetworkRequest(BodyCan)',
       text: 'NmIf passes the request to CanNm.' },
     { ctx: 'CanNm request handling', from: 'CanNm', note: 'Bus-Sleep Mode → Network Mode, Repeat Message State',
-      text: 'The network is requested in Bus-Sleep Mode, so CanNm enters Network Mode in its Repeat Message State and starts the NM-Timeout Timer (<a href="0013-the-cannm-states.html">lesson 13</a>).' },
+      text: 'The network is requested in Bus-Sleep Mode, so CanNm enters Network Mode in its Repeat Message State and starts the NM-Timeout Timer (<a href="0013-the-cannm-states.html">lesson 16</a>).' },
     { from: 'CanNm', to: 'NmIf', call: 'Nm_NetworkMode(BodyCan)',
       text: 'Entering Network Mode is reported to NmIf ...' },
     { from: 'NmIf', to: 'ComM', call: 'ComM_Nm_NetworkMode(BodyCan)',
       text: '... and NmIf passes it on to ComM.' },
     { ctx: 'CanSM_MainFunction', from: 'CanSM', to: 'CanIf', call: 'CanIf_SetTrcvMode(0, CANTRCV_TRCVMODE_NORMAL)',
-      text: 'In its main function CanSM works through CANSM_BSM_S_PRE_FULLCOM: transceiver to normal mode first (<a href="0021-cansm-the-state-machine.html">lesson 21</a>).' },
+      text: 'In its main function CanSM works through CANSM_BSM_S_PRE_FULLCOM: transceiver to normal mode first (<a href="0021-cansm-the-state-machine.html">lesson 24</a>).' },
     { from: 'CanSM', to: 'CanIf', call: 'CanIf_SetControllerMode(0, CAN_CS_STARTED)',
-      text: 'After the transceiver has reported normal mode, the controller: stopped if needed, then started. Each step waits for its mode indication from CanIf; <a href="0004-one-request-from-top-to-bottom.html">lesson 4</a> draws them.' },
+      text: 'After the transceiver has reported normal mode, the controller: stopped if needed, then started. Each step waits for its mode indication from CanIf; <a href="0004-one-request-from-top-to-bottom.html">lesson 7</a> draws them.' },
     { ctx: 'CanSM_MainFunction (after the indications)', from: 'CanSM', to: 'CanIf', call: 'CanIf_SetPduMode(0, CANIF_ONLINE)',
       text: 'CanSM enters full communication. First it sets the PDU mode of CanIf online ...' },
     { from: 'CanSM', to: 'ComM', call: 'ComM_CanSM_ModeIndication(BodyCan, COMM_FULL_COMMUNICATION)',

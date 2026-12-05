@@ -26,14 +26,14 @@
 <h2>Passive wakeup</h2>
 <p>A <span class="term">passive wakeup</span> (a wakeup by another ECU through the bus; this ECU joins without requesting the network) reaches ComM in one of two ways:</p>
 <div class="cards">
-  <div class="card m-ecum"><p class="tag">through EcuM</p><h3>A validated wakeup</h3><p>The transceiver woke the sleeping ECU, EcuM validated it (lesson 35) and called <code class="term">ComM_EcuM_WakeUpIndication</code>. ComM goes through <code class="term">COMM_NO_COM_REQUEST_PENDING</code> to full communication.</p></div>
+  <div class="card m-ecum"><p class="tag">through EcuM</p><h3>A validated wakeup</h3><p>The transceiver woke the sleeping ECU, EcuM validated it (lesson 38) and called <code class="term">ComM_EcuM_WakeUpIndication</code>. ComM goes through <code class="term">COMM_NO_COM_REQUEST_PENDING</code> to full communication.</p></div>
   <div class="card m-nm"><p class="tag">through NM</p><h3>An NM PDU in Bus-Sleep Mode</h3><p>CanNm is in Bus-Sleep Mode but still receives an NM PDU, for example when another node sends from Prepare Bus-Sleep Mode just after this one fell asleep. CanNm calls <code class="term">Nm_NetworkStartIndication</code>, NmIf forwards <code class="term">ComM_Nm_NetworkStartIndication</code>, and ComM switches to full communication if communication is allowed.</p></div>
 </div>
 <p>Either way ComM enters <code>COMM_FULL_COM_NETWORK_REQUESTED</code> and calls <code class="term">Nm_PassiveStartUp</code> instead of <code>Nm_NetworkRequest</code>. CanNm enters the Repeat Message State and sends NM PDUs for the Repeat Message Time, so that the others see it, but without the Active Wakeup Bit. Then, because the network is not requested, it goes to the <span class="term">Ready Sleep State</span>: it stops sending and stays awake only as long as other ECUs send.</p>
 
 <h2>Does ComM go to ready sleep on a passive wakeup?</h2>
 <p>Yes. With the <span class="term">NM variant</span> <span class="term">FULL</span> (all three channels of the gateway), ComM leaves <code>COMM_FULL_COM_NETWORK_REQUESTED</code> for <code class="term">COMM_FULL_COM_READY_SLEEP</code> as soon as no ComM user requests full communication and Dcm reports no active diagnostics. On entering it, ComM calls <code class="term">Nm_NetworkRelease</code>. ComM needs no timer of its own here: NM's Repeat Message Time already keeps the bus awake for a minimum time. With the variants <span class="term">LIGHT</span> and <span class="term">NONE</span>, ComM instead stays in network requested until a configured minimum full-communication time has passed.</p>
-<p>If <code>UserChassis</code> requests the bus later, ComM goes back to network requested and calls <code>Nm_NetworkRequest</code>: CanNm moves from Ready Sleep to Normal Operation. If the channel belongs to an <span class="term">NM coordination cluster</span> (buses that the NM coordinator keeps awake and puts to sleep together, lesson 37), NmIf treats <code>Nm_PassiveStartUp</code> of that channel like a network request. The example gateway has no such cluster: it uses partial networking in NmIf, and in R25-11 an NmIf supports either that or the NM coordinator (<a href="0003-the-example-ecu.html">lesson 3</a>).</p>
+<p>If <code>UserChassis</code> requests the bus later, ComM goes back to network requested and calls <code>Nm_NetworkRequest</code>: CanNm moves from Ready Sleep to Normal Operation. If the channel belongs to an <span class="term">NM coordination cluster</span> (buses that the NM coordinator keeps awake and puts to sleep together, lesson 40), NmIf treats <code>Nm_PassiveStartUp</code> of that channel like a network request. The example gateway has no such cluster: it uses partial networking in NmIf, and in R25-11 an NmIf supports either that or the NM coordinator (<a href="0003-the-example-ecu.html">lesson 3</a>).</p>
 
 <h2>Side by side</h2>
 <div class="table-wrap">
@@ -109,7 +109,7 @@
   ];
   const pasStart = {
     pas: [
-      { text: 'The Brake ECU starts sending. The gateway sleeps; its transceiver detects the activity and EcuM validates the wakeup (lesson 35).',
+      { text: 'The Brake ECU starts sending. The gateway sleeps; its transceiver detects the activity and EcuM validates the wakeup (lesson 38).',
         rows: [{ from: 'brk', to: 'nm', label: 'NM PDU of the Brake ECU', kind: 'ev' }, { span: ['comm', 'nm'], note: 'CanTrcv wakeup, validated by EcuM' }] },
       { text: 'EcuM tells ComM. ComM passes COMM_NO_COM_REQUEST_PENDING and, once communication is allowed, enters full communication.',
         rows: [{ at: 'comm', note: 'ComM_EcuM_WakeUpIndication' }] }

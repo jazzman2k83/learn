@@ -81,7 +81,7 @@
 <text x="156" y="266" class="d-s">wakeup source started</text>
 </svg>
 </div>
-<figcaption><b>Figure 1.</b> The CanSM state machine of one CAN network (simplified from the specification's Figure 7.1). The grey states are covered elsewhere: <code>CANSM_BSM_WUVALIDATION</code> starts the network to validate a wakeup (lesson 35), <code>CANSM_BSM_S_SILENTCOM_BOR</code> and the bus-off handling inside <code>CANSM_BSM_S_FULLCOM</code> belong to bus-off recovery (lesson 22), and <code>CANSM_BSM_S_CHANGE_BAUDRATE</code> changes the baud rate. After <code>CanSM_Init</code>, every network passes <code>CANSM_BSM_S_PRE_NOCOM</code> and ends in <code>CANSM_BSM_S_NOCOM</code>.</figcaption>
+<figcaption><b>Figure 1.</b> The CanSM state machine of one CAN network (simplified from the specification's Figure 7.1). The grey states are covered elsewhere: <code>CANSM_BSM_WUVALIDATION</code> starts the network to validate a wakeup (lesson 38), <code>CANSM_BSM_S_SILENTCOM_BOR</code> and the bus-off handling inside <code>CANSM_BSM_S_FULLCOM</code> belong to bus-off recovery (lesson 25), and <code>CANSM_BSM_S_CHANGE_BAUDRATE</code> changes the baud rate. After <code>CanSM_Init</code>, every network passes <code>CANSM_BSM_S_PRE_NOCOM</code> and ends in <code>CANSM_BSM_S_NOCOM</code>.</figcaption>
 </figure>
 
 <h2>The steps of the pre-states</h2>
@@ -95,10 +95,10 @@
 </tbody>
 </table>
 </div>
-<p>The path with partial networking takes care of wakeups that the transceiver may have seen during shutdown; lesson 43 explains why. The way up is the same for both.</p>
+<p>The path with partial networking takes care of wakeups that the transceiver may have seen during shutdown; lesson 46 explains why. The way up is the same for both.</p>
 
 <h2>Reporting back: to ComM and to BswM</h2>
-<p>When a state is reached, CanSM reports it twice. ComM gets the new communication mode through <code class="term">ComM_CanSM_ModeIndication</code> and passes it on to its users and to <span class="term">BswM</span>. BswM also gets CanSM's own state directly, so that its rules can react to it (lesson 27).</p>
+<p>When a state is reached, CanSM reports it twice. ComM gets the new communication mode through <code class="term">ComM_CanSM_ModeIndication</code> and passes it on to its users and to <span class="term">BswM</span>. BswM also gets CanSM's own state directly, so that its rules can react to it (lesson 30).</p>
 <div class="table-wrap">
 <table class="data nw">
 <thead><tr><th>Transition</th><th>CanSM does, in this order</th></tr></thead>

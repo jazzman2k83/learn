@@ -37,8 +37,8 @@
 <p>Without partial networking, one ECU that needs body CAN keeps every ECU on body CAN awake: each of them sees NM PDUs and stays in Network Mode. For a car that is parked or only partly in use this wastes current: when the driver adjusts the seat, the light functions need not run.</p>
 <p>A <span class="term">PNC</span> is a logical group of ECUs that have to be active at the same time to realize a distributed function. ComM offers its users the option to wake such a cluster and keep it awake, instead of a whole bus. That gives two things:</p>
 <div class="cards">
-  <div class="card m-drv"><p class="tag">less current</p><h3>Unneeded ECUs keep sleeping</h3><p>An ECU whose PNCs nobody requests can stay in a low-power mode while the bus carries traffic for others. On CAN this needs transceivers that only wake for relevant NM PDUs, the <span class="term">selective wakeup</span> (the transceiver wakes only on a frame that requests one of its PNCs) of lesson 43.</p></div>
-  <div class="card m-comm"><p class="tag">partial operation</p><h3>Functions run on their own</h3><p>A function such as Comfort runs with just the ECUs it needs. Through a <span class="term">PNC gateway</span> (an ECU that forwards PNC requests from one bus to others, lesson 44) a PNC can even span several buses.</p></div>
+  <div class="card m-drv"><p class="tag">less current</p><h3>Unneeded ECUs keep sleeping</h3><p>An ECU whose PNCs nobody requests can stay in a low-power mode while the bus carries traffic for others. On CAN this needs transceivers that only wake for relevant NM PDUs, the <span class="term">selective wakeup</span> (the transceiver wakes only on a frame that requests one of its PNCs) of lesson 46.</p></div>
+  <div class="card m-comm"><p class="tag">partial operation</p><h3>Functions run on their own</h3><p>A function such as Comfort runs with just the ECUs it needs. Through a <span class="term">PNC gateway</span> (an ECU that forwards PNC requests from one bus to others, lesson 47) a PNC can even span several buses.</p></div>
 </div>
 <p>In the example, body CAN carries two PNCs: Comfort and Lighting. The <code>BodyControl</code> SWC requests them through its ComM users <code>UserComfort</code> and <code>UserLighting</code>. On this page the Door ECU takes part in Comfort and the Light ECU in Lighting.</p>
 
@@ -107,10 +107,10 @@
 </div>
 
 <h2>Who requests a PNC</h2>
-<p>Inside an ECU, <span class="term">ComM user</span>s request PNCs just as they request channels: <code>UserComfort</code> is mapped to Comfort, <code>UserLighting</code> to Lighting. For each PNC, ComM runs a <span class="term">PNC state machine</span> (one state machine per PNC in ComM that decides whether the PNC is requested, kept awake by others, or off; lesson 41) and passes its own requests to NmIf, which writes them into the NM PDUs. In the other direction NmIf collects the bits that arrive from the other ECUs and hands ComM the result, the <span class="term">EIRA</span> (the external and internal PNC requests combined, one bit per PNC; lesson 42).</p>
+<p>Inside an ECU, <span class="term">ComM user</span>s request PNCs just as they request channels: <code>UserComfort</code> is mapped to Comfort, <code>UserLighting</code> to Lighting. For each PNC, ComM runs a <span class="term">PNC state machine</span> (one state machine per PNC in ComM that decides whether the PNC is requested, kept awake by others, or off; lesson 44) and passes its own requests to NmIf, which writes them into the NM PDUs. In the other direction NmIf collects the bits that arrive from the other ECUs and hands ComM the result, the <span class="term">EIRA</span> (the external and internal PNC requests combined, one bit per PNC; lesson 45).</p>
 
 <div class="older">
-<p>In 4.4.0 and R20-11 a PNC ID ranges only from 8 to 63 (4.4.0: up to 56 PNCs), and the position of the PNC information in the NM PDU is configured in each bus NM instead of in NmIf. Up to R20-11 the PNC bits also reach ComM in another way, through COM signals; lesson 53 shows that path.</p>
+<p>In 4.4.0 and R20-11 a PNC ID ranges only from 8 to 63 (4.4.0: up to 56 PNCs), and the position of the PNC information in the NM PDU is configured in each bus NM instead of in NmIf. Up to R20-11 the PNC bits also reach ComM in another way, through COM signals; lesson 57 shows that path.</p>
 </div>
 
 <div class="note">

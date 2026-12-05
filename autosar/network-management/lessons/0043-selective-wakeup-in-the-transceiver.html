@@ -25,7 +25,7 @@ table.modes td:first-child code { white-space: nowrap; overflow-wrap: normal; }
 <h1>Selective wakeup in the transceiver</h1>
 <p class="lede">An ECU can only keep sleeping while others talk if its CAN transceiver ignores their traffic. A transceiver with selective wakeup wakes the ECU only for a frame that requests one of its own <span class="term">PNC</span>s.</p>
 
-<p>Lesson 42 showed how an awake ECU ignores NM PDUs for other PNCs. A sleeping ECU has no software running to do that, so the decision moves into the transceiver chip. This lesson shows what <span class="term">CanTrcv</span> configures there, how the software learns that partial networking works, and what CanSM does differently on such a network.</p>
+<p>Lesson 45 showed how an awake ECU ignores NM PDUs for other PNCs. A sleeping ECU has no software running to do that, so the decision moves into the transceiver chip. This lesson shows what <span class="term">CanTrcv</span> configures there, how the software learns that partial networking works, and what CanSM does differently on such a network.</p>
 
 <h2>Wake-up pattern or wake-up frame</h2>
 <p><span class="term">CanTrcv</span> knows three operation modes:</p>
@@ -82,7 +82,7 @@ table.modes td:first-child code { white-space: nowrap; overflow-wrap: normal; }
 </div>
 
 <h2>Is partial networking available?</h2>
-<p>CanNm filters NM PDUs (lesson 42) only once it knows that the transceiver really does selective wakeup. An ECU whose transceiver does not, wakes on all traffic anyway; it should then also stay awake with the whole network and shut down together with it. So a confirmation travels upwards each time the transceiver is switched to normal mode:</p>
+<p>CanNm filters NM PDUs (lesson 45) only once it knows that the transceiver really does selective wakeup. An ECU whose transceiver does not, wakes on all traffic anyway; it should then also stay awake with the whole network and shut down together with it. So a confirmation travels upwards each time the transceiver is switched to normal mode:</p>
 <ol>
 <li><span class="term">CanTrcv</span> checks the status flags of the transceiver when it is initialized and on every mode change. The <span class="term">POR flag</span> (power-on reset: the transceiver lost its supply and its configuration) makes CanTrcv run the configuration sequence again. The <span class="term">SYSERR flag</span> (a hardware error, for example a configuration error, that made the transceiver disable selective wakeup) means partial networking does not work. At initialization both flags are also reported to EcuM as wakeups, each with its own configured <span class="term">wakeup source</span>.</li>
 <li>If the requested mode is normal and SYSERR is not set, CanTrcv calls <code class="term">CanIf_ConfirmPnAvailability</code> (partial networking of a transceiver is confirmed to work; passed on through CanSM to CanNm).</li>

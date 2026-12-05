@@ -17,7 +17,7 @@
 <h1>Repeat message request and node detection</h1>
 <p class="lede">A node that is awake but no longer needs the bus stays silent. One control bit in the <span class="term">NM PDU</span> makes every node on the bus speak up again for a while, so that each one can be seen by its <span class="term">Source Node Identifier</span>.</p>
 
-<p>Lesson 13 showed that a node in <span class="term">Ready Sleep State</span> sends no NM PDUs. From the bus alone, nobody can tell whether such a node is there. This lesson shows the bit that changes that and the feature built on it.</p>
+<p>Lesson 16 showed that a node in <span class="term">Ready Sleep State</span> sends no NM PDUs. From the bus alone, nobody can tell whether such a node is there. This lesson shows the bit that changes that and the feature built on it.</p>
 
 <h2>One bit that sends everyone back</h2>
 <p>The <span class="term">Repeat Message Request</span> (the control bit that asks every node to go to Repeat Message State) is one bit of the <span class="term">Control Bit Vector</span>. It works in two directions, on every node where the feature of the next section, node detection, is switched on:</p>
@@ -25,7 +25,7 @@
   <div class="card m-nm"><p class="tag">sending it</p><h3>The node that asks</h3><p>A node in <span class="term">Normal Operation State</span> or Ready Sleep State gets a request to repeat. Its CanNm sets the bit and enters <span class="term">Repeat Message State</span>, so it sends NM PDUs with the bit set. In Repeat Message State, Prepare Bus-Sleep Mode or Bus-Sleep Mode the request is refused.</p></div>
   <div class="card m-nm"><p class="tag">receiving it</p><h3>Every other node</h3><p>A node in Normal Operation State or Ready Sleep State that receives an NM PDU with the bit set enters Repeat Message State as well. There it sends NM PDUs again, even if it had released the network.</p></div>
 </div>
-<p>Each node stays in Repeat Message State for its <span class="term">Repeat Message Time</span>, then goes on as lesson 13 showed: to Normal Operation State if its network is requested, to Ready Sleep State if it is released. The node that asked clears the bit when it leaves Repeat Message State. Until then it keeps sending the bit in every NM PDU, so a single lost PDU does not stop the request.</p>
+<p>Each node stays in Repeat Message State for its <span class="term">Repeat Message Time</span>, then goes on as lesson 16 showed: to Normal Operation State if its network is requested, to Ready Sleep State if it is released. The node that asked clears the bit when it leaves Repeat Message State. Until then it keeps sending the bit in every NM PDU, so a single lost PDU does not stop the request.</p>
 <p>The request comes from above NM. <span class="term">NmIf</span> offers it as <span class="term">Nm_RepeatMessageRequest</span>, which ComM does not use; it is meant for extensions of the NM stack, for example an application that wants to know the nodes on the bus.</p>
 
 <h2>Node detection</h2>
@@ -34,7 +34,7 @@
 <p>The Repeat Message Time decides how robust this is. It is normally a whole number <i>n</i> of <span class="term">Message Cycle Time</span>s, so each node sends about <i>n</i> NM PDUs in Repeat Message State; the procedure tolerates <i>n</i> − 1 lost PDUs per node. A Repeat Message Time of 0 means there is no Repeat Message State to speak of, and node detection is not possible.</p>
 
 <h2>Try it</h2>
-<p>Step through node detection on body CAN. At the start the gateway needs the bus, the Door ECU and the Light ECU are awake but in Ready Sleep State. Then switch the Light ECU to <span class="term">passive mode</span> (a configuration in which a node never sends NM PDUs; lesson 17) and run it again.</p>
+<p>Step through node detection on body CAN. At the start the gateway needs the bus, the Door ECU and the Light ECU are awake but in Ready Sleep State. Then switch the Light ECU to <span class="term">passive mode</span> (a configuration in which a node never sends NM PDUs; lesson 20) and run it again.</p>
 <div class="panel no-print" id="nd"></div>
 
 <table class="data">
@@ -43,7 +43,7 @@
 <tr><td>Normal Operation State</td><td>enters Repeat Message State</td><td>sets the bit, enters Repeat Message State</td></tr>
 <tr><td>Ready Sleep State</td><td>enters Repeat Message State</td><td>sets the bit, enters Repeat Message State</td></tr>
 <tr><td>Repeat Message State</td><td>already there and sending; a note in the specification says the state is entered or restarted, no requirement says whether its time starts again</td><td>refused</td></tr>
-<tr><td>Prepare Bus-Sleep Mode, Bus-Sleep Mode</td><td>(as for any received NM PDU, lesson 13)</td><td>refused</td></tr>
+<tr><td>Prepare Bus-Sleep Mode, Bus-Sleep Mode</td><td>(as for any received NM PDU, lesson 16)</td><td>refused</td></tr>
 </tbody>
 </table>
 

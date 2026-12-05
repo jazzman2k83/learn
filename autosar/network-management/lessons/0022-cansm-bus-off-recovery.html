@@ -27,7 +27,7 @@ table.nw td code { white-space: nowrap; }
 <h2>What a bus-off is</h2>
 <p>Every CAN controller counts its transmission errors. When the count gets too high, the controller enters <span class="term">bus-off</span> (a controller state after too many transmission errors in which it disconnects itself from the bus). A broken wire, a short circuit or a wrong baud rate are typical causes. The controller then neither sends nor acknowledges frames, so a faulty node cannot disturb the others for ever.</p>
 <p>The Can driver reports the event to <span class="term">CanIf</span>, and CanIf passes it on to CanSM with <code>CanSM_ControllerBusOff</code>. CanIf also switches the PDU mode of that controller to transmit offline at once: from now on it refuses transmit requests from above and clears its transmit buffers, while reception stays possible.</p>
-<p>The rest is <span class="term">bus-off recovery</span> (CanSM restarts the controller after a bus-off, first after a short time, level 1, later after a long time, level 2, and reports the event to DEM). It runs inside the full communication state of lesson 21, in its own small sub state machine.</p>
+<p>The rest is <span class="term">bus-off recovery</span> (CanSM restarts the controller after a bus-off, first after a short time, level 1, later after a long time, level 2, and reports the event to DEM). It runs inside the full communication state of lesson 24, in its own small sub state machine.</p>
 
 <h2>The recovery cycle</h2>
 <figure class="fig wide">

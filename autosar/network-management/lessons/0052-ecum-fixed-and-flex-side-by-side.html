@@ -29,14 +29,14 @@
 
 <h2>Who owns the state machine</h2>
 <div class="side">
-  <div class="card m-ecum"><p class="tag">EcuM Fixed</p><h3>EcuM owns it</h3><p>The states and their order are part of the standard: STARTUP, RUN with APP_RUN and APP_POST_RUN, SHUTDOWN, SLEEP, WAKEUP, OFF (lesson 51). EcuM runs them in <code>EcuM_MainFunction</code> and tells BswM the current state through <code class="term">BswM_EcuM_CurrentState</code>; BswM only follows.</p></div>
-  <div class="card m-bswm"><p class="tag">EcuM Flex + BswM</p><h3>BswM decides, EcuM executes</h3><p>EcuM keeps only the <span class="term">STARTUP phase</span>, the <span class="term">SHUTDOWN phase</span>, the <span class="term">SLEEP phase</span> and the wakeup handling. In the <span class="term">UP phase</span> the ECU's modes are whatever the integrator configures as BswM rules and <span class="term">action list</span>s (lessons 25 and 27). With <span class="term">ECU Mode Handling</span>, BswM sets the EcuM state with <code class="term">EcuM_SetState</code>.</p></div>
+  <div class="card m-ecum"><p class="tag">EcuM Fixed</p><h3>EcuM owns it</h3><p>The states and their order are part of the standard: STARTUP, RUN with APP_RUN and APP_POST_RUN, SHUTDOWN, SLEEP, WAKEUP, OFF (lesson 55). EcuM runs them in <code>EcuM_MainFunction</code> and tells BswM the current state through <code class="term">BswM_EcuM_CurrentState</code>; BswM only follows.</p></div>
+  <div class="card m-bswm"><p class="tag">EcuM Flex + BswM</p><h3>BswM decides, EcuM executes</h3><p>EcuM keeps only the <span class="term">STARTUP phase</span>, the <span class="term">SHUTDOWN phase</span>, the <span class="term">SLEEP phase</span> and the wakeup handling. In the <span class="term">UP phase</span> the ECU's modes are whatever the integrator configures as BswM rules and <span class="term">action list</span>s (lessons 28 and 30). With <span class="term">ECU Mode Handling</span>, BswM sets the EcuM state with <code class="term">EcuM_SetState</code>.</p></div>
 </div>
 
 <h2>How shutdown is decided</h2>
 <div class="side">
   <div class="card m-ecum"><p class="tag">EcuM Fixed</p><h3>A fixed condition</h3><p>EcuM leaves RUN when no <span class="term">RUN request</span> is placed, <code>EcuMRunMinimumDuration</code> is over and <code class="term">ComM_GetState</code> reports every channel idle. It shuts down when the last <span class="term">POST_RUN request</span> is released. The <span class="term">shutdown target</span> comes from <code class="term">EcuM_SelectShutdownTarget</code> or the configured default.</p></div>
-  <div class="card m-bswm"><p class="tag">EcuM Flex + BswM</p><h3>A configured rule</h3><p>EcuM only reports the RUN request protocol to BswM with <code class="term">BswM_EcuM_RequestedState</code>. A BswM rule combines this with whatever else matters (ComM modes, NvM, application modes); its action list selects the target and calls <code class="term">EcuM_GoDownHaltPoll</code>. Nothing shuts the ECU down unless such a rule exists (lessons 28 and 29).</p></div>
+  <div class="card m-bswm"><p class="tag">EcuM Flex + BswM</p><h3>A configured rule</h3><p>EcuM only reports the RUN request protocol to BswM with <code class="term">BswM_EcuM_RequestedState</code>. A BswM rule combines this with whatever else matters (ComM modes, NvM, application modes); its action list selects the target and calls <code class="term">EcuM_GoDownHaltPoll</code>. Nothing shuts the ECU down unless such a rule exists (lessons 31 and 32).</p></div>
 </div>
 <div class="older"><p>In 4.3.1 and older, EcuM Flex has three calls instead of one: <code class="term">EcuM_GoDown</code>, <code>EcuM_GoHalt</code> and <code>EcuM_GoPoll</code>. 4.4.0 replaced them with <code class="term">EcuM_GoDownHaltPoll</code>, which acts on the selected shutdown target.</p></div>
 
@@ -62,7 +62,7 @@
 <tr><td>Keeping the ECU awake</td><td>ComM is a <span class="term">resource manager</span>: any channel out of no communication keeps the ECU in RUN, without a RUN request</td><td>Only if a BswM rule looks at the ComM mode (<code class="term">mode indication</code> through <code>BswM_ComM_CurrentMode</code>)</td></tr>
 <tr><td>Reading the channel state</td><td>EcuM polls <code class="term">ComM_GetState</code>: <code class="term">COMM_NO_COM_NO_PENDING_REQUEST</code> to leave RUN, <code class="term">COMM_NO_COM_REQUEST_PENDING</code> to return from POST_RUN</td><td>ComM reports its mode changes to BswM; <code>ComM_GetState</code> no longer exists (removed in 4.4.0)</td></tr>
 <tr><td>Wakeup</td><td colspan="2">The same in both: after validation EcuM calls <code class="term">ComM_EcuM_WakeUpIndication</code> for the channel configured in the wakeup source</td></tr>
-<tr><td>Initialization</td><td>EcuM Fixed initializes ComM and de-initializes it in GO_OFF_ONE</td><td>BswM action lists or the driver init lists of EcuM, as the integrator configures (lesson 26)</td></tr>
+<tr><td>Initialization</td><td>EcuM Fixed initializes ComM and de-initializes it in GO_OFF_ONE</td><td>BswM action lists or the driver init lists of EcuM, as the integrator configures (lesson 29)</td></tr>
 </tbody>
 </table>
 </div>
@@ -89,7 +89,7 @@
 <tr><td><code>EcuM_AL_DriverInitTwo</code>, <code>EcuM_AL_DriverInitThree</code></td><td><code>EcuMDriverInitListBswM</code> (callout <code>EcuM_AL_DriverInitBswM_&lt;x&gt;</code>) and BswM action lists</td></tr>
 <tr><td>WAKEUP_REACTION, <code>EcuM_OnWakeupReaction</code></td><td>BswM rules on the wakeup source states (<code class="term">BswM_EcuM_CurrentWakeup</code>, mode request <code>BswMEcuMWakeupSource</code>)</td></tr>
 <tr><td><code>EcuM_KillAllRUNRequests</code></td><td>No equivalent API; a rule can start the shutdown directly with <code class="term">EcuM_GoDownHaltPoll</code></td></tr>
-<tr><td>TTII</td><td>No equivalent feature; the <span class="term">alarm clock</span> (lesson 31) and BswM rules that select the <span class="term">sleep mode</span> can build similar behaviour</td></tr>
+<tr><td>TTII</td><td>No equivalent feature; the <span class="term">alarm clock</span> (lesson 34) and BswM rules that select the <span class="term">sleep mode</span> can build similar behaviour</td></tr>
 <tr><td><code>EcuMFixedUserConfig</code> / <code>EcuMFixedUser</code></td><td><code>EcuMFlexUserConfig</code> / <code>EcuMFlexUser</code></td></tr>
 <tr><td><code>EcuM_GetState</code></td><td>The SWCs use the mode port of EcuM; BSW modules use BswM modes</td></tr>
 </tbody>

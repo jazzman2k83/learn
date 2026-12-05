@@ -34,9 +34,9 @@
 
 <p class="kicker" data-kicker>Network Management</p>
 <h1>The NM PDU bit by bit</h1>
-<p class="lede">Lesson 15 showed the four parts of an <span class="term">NM PDU</span>. This page goes down to the bits: where each part may sit, what each bit of the <span class="term">Control Bit Vector</span> means, and how a bit of the <span class="term">PNC bit vector</span> turns into a PNC number.</p>
+<p class="lede">Lesson 18 showed the four parts of an <span class="term">NM PDU</span>. This page goes down to the bits: where each part may sit, what each bit of the <span class="term">Control Bit Vector</span> means, and how a bit of the <span class="term">PNC bit vector</span> turns into a PNC number.</p>
 
-<p>The layout is the same for <span class="term">CanNm</span> and <span class="term">UdpNm</span>; the differences are listed at the end. The configuration parameters named here are those of lesson 55.</p>
+<p>The layout is the same for <span class="term">CanNm</span> and <span class="term">UdpNm</span>; the differences are listed at the end. The configuration parameters named here are those of lesson 59.</p>
 
 <h2>The system bytes</h2>
 <p>The <span class="term">system bytes</span> (the bytes of the NM PDU that NM itself uses: the Source Node Identifier and the Control Bit Vector) come first. Each of them is configured to byte 0, byte 1 or off (SWS_CanNm_00074, SWS_CanNm_00075): <code>CanNmPduNidPosition</code> for the <span class="term">Source Node Identifier</span> and <code>CanNmPduCbvPosition</code> for the Control Bit Vector, each with the values <code>CANNM_PDU_BYTE_0</code>, <code>CANNM_PDU_BYTE_1</code> or <code>CANNM_PDU_OFF</code>. The definitions add three rules (<code>ECUC_CanNm_00026</code>):</p>
@@ -52,13 +52,13 @@
 <table class="data">
 <thead><tr><th>Bit</th><th>Name</th><th>Set to 1 when</th><th>Lesson</th></tr></thead>
 <tbody>
-<tr><td>0</td><td><span class="term">Repeat Message Request</span></td><td>the node asks all nodes to enter Repeat Message State</td><td><a href="0016-repeat-message-request-and-node-detection.html">16</a></td></tr>
-<tr><td>1</td><td><span class="term">PN Shutdown Request Bit</span></td><td>the NM PDU is a PN shutdown message of a synchronized PNC shutdown</td><td><a href="0045-synchronized-pnc-shutdown.html">45</a></td></tr>
+<tr><td>0</td><td><span class="term">Repeat Message Request</span></td><td>the node asks all nodes to enter Repeat Message State</td><td><a href="0016-repeat-message-request-and-node-detection.html">19</a></td></tr>
+<tr><td>1</td><td><span class="term">PN Shutdown Request Bit</span></td><td>the NM PDU is a PN shutdown message of a synchronized PNC shutdown</td><td><a href="0045-synchronized-pnc-shutdown.html">48</a></td></tr>
 <tr><td>2</td><td>reserved</td><td>never</td><td>–</td></tr>
-<tr><td>3</td><td><span class="term">NM Coordinator Sleep Ready Bit</span></td><td>the NM coordinator signals that the coordinated shutdown may start</td><td><a href="0039-nested-sub-buses-and-aborting-a-shutdown.html">39</a></td></tr>
-<tr><td>4</td><td><span class="term">Active Wakeup Bit</span></td><td>the node woke the network itself (with <code>CanNmActiveWakeupBitEnabled</code>)</td><td><a href="0036-passive-and-active-startup.html">36</a></td></tr>
-<tr><td>5</td><td><span class="term">Partial Network Learning Bit</span></td><td>the node asks for PN learning (with the Repeat Message Request)</td><td><a href="0046-pn-learning-and-dynamic-mapping.html">46</a></td></tr>
-<tr><td>6</td><td><span class="term">Partial Network Information Bit</span></td><td>the NM PDU carries a PNC bit vector (CanNm sets it whenever <code>CanNmPnEnabled</code> is true)</td><td><a href="0040-why-partial-networking.html">40</a></td></tr>
+<tr><td>3</td><td><span class="term">NM Coordinator Sleep Ready Bit</span></td><td>the NM coordinator signals that the coordinated shutdown may start</td><td><a href="0039-nested-sub-buses-and-aborting-a-shutdown.html">42</a></td></tr>
+<tr><td>4</td><td><span class="term">Active Wakeup Bit</span></td><td>the node woke the network itself (with <code>CanNmActiveWakeupBitEnabled</code>)</td><td><a href="0036-passive-and-active-startup.html">39</a></td></tr>
+<tr><td>5</td><td><span class="term">Partial Network Learning Bit</span></td><td>the node asks for PN learning (with the Repeat Message Request)</td><td><a href="0046-pn-learning-and-dynamic-mapping.html">49</a></td></tr>
+<tr><td>6</td><td><span class="term">Partial Network Information Bit</span></td><td>the NM PDU carries a PNC bit vector (CanNm sets it whenever <code>CanNmPnEnabled</code> is true)</td><td><a href="0040-why-partial-networking.html">43</a></td></tr>
 <tr><td>7</td><td>reserved</td><td>never</td><td>–</td></tr>
 </tbody>
 </table>

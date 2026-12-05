@@ -27,7 +27,7 @@
 <h1>The coordination algorithm</h1>
 <p class="lede">Lesson 1 asked how the ECUs on a bus can agree to sleep together. <span class="term">Network management</span> answers it with one simple rule: an ECU that needs the bus keeps saying so on the bus, and when nobody says it any more, every ECU falls asleep at the same moment.</p>
 
-<p>This lesson shows the idea behind <span class="term">CanNm</span> and <span class="term">UdpNm</span>, before lessons 13 and 14 add their states and timers.</p>
+<p>This lesson shows the idea behind <span class="term">CanNm</span> and <span class="term">UdpNm</span>, before lessons 16 and 17 add their states and timers.</p>
 
 <h2>Every ECU decides by itself</h2>
 <p>AUTOSAR network management is decentralized: there is no master. Every ECU of an <span class="term">NM cluster</span> (the ECUs on one bus that take part in network management together) runs the same algorithm and decides only from the <span class="term">NM PDUs</span> (the network management messages an ECU sends cyclically while it needs the bus) that it receives and sends.</p>

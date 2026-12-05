@@ -20,7 +20,7 @@
 <h1>Remote sleep, car wakeup and user data</h1>
 <p class="lede">The <span class="term">NM PDU</span> can tell a node more than "someone is still awake": that all the others are ready to sleep, that the whole car should wake up, or whatever the application puts into the <span class="term">user data</span>.</p>
 
-<p>This lesson collects four optional features of CanNm and UdpNm. Each of them is switched on in the configuration; without them, NM behaves as in lessons 13 and 14.</p>
+<p>This lesson collects four optional features of CanNm and UdpNm. Each of them is switched on in the configuration; without them, NM behaves as in lessons 16 and 17.</p>
 
 <h2>Remote Sleep Indication</h2>
 <p>A node in <span class="term">Normal Operation State</span> keeps the bus awake. It may want to know whether it is the only one that still does. The <span class="term">Remote Sleep Indication</span> (the notification that no other node has sent an NM PDU for a while: all the others are ready to sleep) answers that:</p>
@@ -28,7 +28,7 @@
 <li>If the node receives no NM PDU in Normal Operation State for the <span class="term">Remote Sleep Indication Time</span> (a configured time of silence from the other nodes), CanNm calls <code class="term">Nm_RemoteSleepIndication</code>.</li>
 <li>If, after that, an NM PDU arrives again in Normal Operation State or <span class="term">Ready Sleep State</span>, or the node enters <span class="term">Repeat Message State</span> from one of them, CanNm calls the <span class="term">Remote Sleep Cancellation</span> (the notification that at least one other node is not ready to sleep any more), <code>Nm_RemoteSleepCancellation</code>.</li>
 </ul>
-<p>The node itself still needs the bus, so it goes on sending and the bus stays awake. <span class="term">NmIf</span> does not pass these notifications on to ComM: they are only needed inside NmIf, by the <span class="term">NM coordinator</span> (a gateway function that keeps several buses awake together and shuts them down together; lesson 37). An upper layer can also ask for the current status, but not in Repeat Message State, Prepare Bus-Sleep Mode or Bus-Sleep Mode.</p>
+<p>The node itself still needs the bus, so it goes on sending and the bus stays awake. <span class="term">NmIf</span> does not pass these notifications on to ComM: they are only needed inside NmIf, by the <span class="term">NM coordinator</span> (a gateway function that keeps several buses awake together and shuts them down together; lesson 40). An upper layer can also ask for the current status, but not in Repeat Message State, Prepare Bus-Sleep Mode or Bus-Sleep Mode.</p>
 
 <h2>Try it</h2>
 <p>The gateway stays in Normal Operation State on body CAN. Switch the needs of the Door ECU and the Light ECU and watch the gateway's NmIf lane. Message Cycle Time 1 s, Remote Sleep Indication Time 1.5 s; times are scaled.</p>

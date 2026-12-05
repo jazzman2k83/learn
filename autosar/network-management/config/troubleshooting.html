@@ -44,7 +44,7 @@ table.old td:last-child { white-space: nowrap; }
 <p class="lede">Something in <span class="term">network management</span> or <span class="term">mode management</span> does not behave as expected. Find what you see, go through the causes from the most likely one down, and check the parameters named for each. The second part shows how to read a configuration you did not write, including one from an older release.</p>
 
 <div class="note">
-<p><strong>Before you start.</strong> Record three things at the same time: a bus trace of the <span class="term">NM PDU</span>s, the states of <span class="term">ComM</span>, <span class="term">CanNm</span> and <span class="term">CanSM</span> for the <span class="term">channel</span>, and what <span class="term">BswM</span> receives (the wakeup states from <span class="term">EcuM</span>, the bus state manager states). In the NM PDU of the example gateway, byte 0 is the <span class="term">Source Node Identifier</span> (gateway 0x10, Door ECU 0x21, Light ECU 0x22), byte 1 the <span class="term">Control Bit Vector</span> (bit 0 <span class="term">Repeat Message Request</span>, bit 4 <span class="term">Active Wakeup Bit</span>, bit 6 <span class="term" data-term="Partial Network Information Bit">PNI</span>) and byte 2 the <span class="term">PNC bit vector</span> (bit 0 Comfort, bit 1 Lighting). All times in these configurations are in seconds.</p>
+<p><strong>Before you start.</strong> Record three things at the same time: a bus trace of the <span class="term">NM PDU</span>s, the states of <span class="term">ComM</span>, <span class="term">CanNm</span> and <span class="term">CanSM</span> for the <span class="term">channel</span>, and what <span class="term">BswM</span> receives (the wakeup states from <span class="term">EcuM</span>, the bus state manager states). In the NM PDU of the example gateway, byte 0 is the <span class="term">Source Node Identifier</span> (gateway 0x10, Door ECU 0x21, Light ECU 0x22), byte 1 the <span class="term">Control Bit Vector</span> (bit 0 <span class="term">Repeat Message Request</span>, bit 4 <span class="term">Active Wakeup Bit</span>, bit 6 <span class="term" data-term="Partial Network Information Bit">PNI</span>) and byte 2 the <span class="term">PNC bit vector</span> (bit 0 Comfort, bit 1 Lighting). All times in these configurations are in seconds. While you integrate, switch on development error detection (<code>ComMDevErrorDetect</code>, <code>CanSMDevErrorDetect</code>, <code>CanNmDevErrorDetect</code>, <code>NmDevErrorDetect</code>, <code>BswMDevErrorDetect</code>, <code>EcuMDevErrorDetect</code>): a call before a module is initialized or with a wrong handle is then reported to <span class="term">Det</span>, for example as <code>COMM_E_UNINIT</code> or <code>CANSM_E_UNINIT</code>, instead of doing nothing without a trace.</p>
 </div>
 
 <p>The configuration pages of this course: the <a href="../lessons/0055-configuration-map-comm-and-nm.html">configuration map of ComM and NM</a>, the <a href="../lessons/0056-configuration-map-state-managers-and-ecum.html">configuration map of CanSM, EthSM and EcuM</a>, the <a href="../config/index.html">configuration help</a> and the <a href="../config/recipes.html">recipes</a>.</p>
@@ -59,6 +59,46 @@ table.old td:last-child { white-space: nowrap; }
   <div class="result" id="result" hidden aria-live="polite"></div>
   <p class="trail" id="trail"></p>
 </div>
+
+<!-- ===================================================== 0 -->
+<h2 id="start">The channel never starts</h2>
+<p>A channel, often one added to the configuration later (here <code>ChassisCan</code>), is requested, but nothing happens on its bus. Its configuration looks complete, and no module reports an error. This is the most common integration error: check it before the other symptoms.</p>
+<div class="seen">
+<p><strong>What you see</strong></p>
+<ul>
+<li><code class="term">ComM_RequestComMode</code> returns <code>E_OK</code>, but the channel stays in <code class="term">COMM_NO_COM_NO_PENDING_REQUEST</code>; ComM never calls <code class="term">CanSM_RequestComMode</code>.</li>
+<li>Or CanSM accepts the request and stays in <code class="term">CANSM_BSM_S_NOCOM</code>.</li>
+<li>Or the bus is up, but this ECU sends no NM PDUs, or no application frames.</li>
+</ul>
+</div>
+<ol class="causes">
+<li id="start-1"><strong>ComM's main function for the channel is not called.</strong>
+<p>ComM has one <span class="term">main function</span> per channel, <code>ComM_MainFunction_ChassisCan</code> (SWS_ComM_00429). <code class="term">ComM_RequestComMode</code> only stores the request; the processing, including all PNC state changes (SWS_ComM_00978), happens there. The generator creates the function for a new channel, but it runs only if a task of the OS calls it through the <span class="term">SchM</span>. An integration that predates the channel does not call it.</p>
+<p class="note"><strong>Hint:</strong> The suffix is the short name of the <code>ComMChannel</code> container, not necessarily the bus name; up to 4.3.1 it is the channel ID (<code>_0</code>, <code>_1</code>, …), and some stacks keep numbers later too. Look up the real name in the generated <code>SchM_ComM.h</code> or <code>ComM.h</code>.</p>
+<p><span class="lbl">Confirm</span>A breakpoint or a counter in <code>ComM_MainFunction_ChassisCan</code> is never reached, while the main functions of the other channels run.</p>
+<p><span class="lbl">Fix</span>Map the function to a task with the period <code>ComMMainFunctionPeriod</code> of the channel, and check the task mapping every time a channel is added. <a href="../lessons/0004-one-request-from-top-to-bottom.html">Lesson 7</a>.</p></li>
+<li id="start-2"><strong>The bus state manager's main function is not called.</strong>
+<p>CanSM stores the request it accepted with <code>E_OK</code> and runs its state machine in <code>CanSM_MainFunction</code> (SWS_CanSM_00635, SWS_CanSM_00167). There is one for all CAN networks, so this hits a new bus when it is the first of its kind: the first CAN network of the ECU, or the first Ethernet network, whose state machine runs in <code>EthSM_MainFunction</code>.</p>
+<p><span class="lbl">Confirm</span>ComM has called <code class="term">CanSM_RequestComMode</code>, CanSM stays in <code class="term">CANSM_BSM_S_NOCOM</code>, and its main function is never reached.</p>
+<p><span class="lbl">Fix</span>Map it to a task with <code>CanSMMainFunctionTimePeriod</code> (EthSM: <code>EthSMMainFunctionPeriod</code>). If the main function runs and CanSM still does not reach full communication, follow <a href="#pending-3">a request stays pending</a>. <a href="../lessons/0021-cansm-the-state-machine.html">Lesson 24</a>.</p></li>
+<li id="start-3"><strong>The NM main function is not called.</strong>
+<p>CanNm sends its NM PDUs and runs its timers in <code>CanNm_MainFunction</code>; state changes happen at the latest in the next main function (SWS_CanNm_00089, SWS_CanNm_00178). Without it the bus comes up, because CanSM starts the controller, but this ECU sends no NM PDUs: it cannot keep the bus awake, and the others may let it fall asleep. Later the ECU does not go to sleep either, because its NM timers do not run. UdpNm has one main function per channel, <code>UdpNm_MainFunction_&lt;Instance_Id&gt;</code> (for example <code>UdpNm_MainFunction_0</code>), so a new Ethernet channel always needs its own.</p>
+<p><span class="lbl">Confirm</span>CanSM is in <code class="term">CANSM_BSM_S_FULLCOM</code>, but no NM PDU on the bus carries this ECU's Source Node Identifier.</p>
+<p><span class="lbl">Fix</span>Map it to a task with <code>CanNmMainFunctionPeriod</code>. If it runs and still sends nothing, check passive mode (<a href="#early-2">the ECU is passive</a>). <a href="../lessons/0013-the-cannm-states.html">Lesson 16</a>, <a href="../lessons/0020-udpnm-nm-on-ethernet.html">lesson 23</a>.</p></li>
+<li id="start-4"><strong>The I-PDU groups of the channel are never started.</strong>
+<p>After <code>Com_Init</code> every <span class="term">I-PDU group</span> is stopped (SWS_Com_00444). COM does not send the I-PDUs of a stopped group, and it ignores received ones: <code class="term">Com_SendSignal</code> and <code class="term">Com_ReceiveSignal</code> return <code>COM_SERVICE_NOT_AVAILABLE</code>. A BswM rule must start the groups of the channel when it reaches full communication, with an action <code>BswMPduGroupSwitch</code> whose <code>BswMEnabledPduGroupRef</code>s name them. A new bus often has its groups in COM, but no rule or no reference that starts them. If its I-PDUs belong to their own <code>ComMainFunctionTx</code>, the matching <code>Com_MainFunctionTx_&lt;name&gt;</code> must run as well, or cyclic I-PDUs are not sent.</p>
+<p><span class="lbl">Confirm</span>ComM and CanSM report full communication and NM PDUs of this ECU are on the bus, but no application frames.</p>
+<p><span class="lbl">Fix</span>A rule on the full communication of the channel (<code>BswMComMIndication</code> or <code>BswMCanSMIndication</code>) with a <code>BswMPduGroupSwitch</code> for its groups, and the reverse action for the way down. <a href="../lessons/0027-bswm-as-the-glue.html">Lesson 30</a>.</p></li>
+<li id="start-5"><strong>The user is mapped to another channel.</strong>
+<p>A ComM user requests the channels in its <code>ComMUserPerChannel</code> entries and the channels of its PNCs. If the new user was added to <code>BodyCan</code> by mistake, or the SWC uses the port of an old user, the request starts another channel.</p>
+<p><span class="lbl">Confirm</span><code>ComM_GetRequestedComMode</code> returns <code class="term">COMM_FULL_COMMUNICATION</code> for the user, and the main function of <code>ChassisCan</code> runs, but another channel changes its state.</p>
+<p><span class="lbl">Fix</span>A <code>ComMUserPerChannel</code> under <code>ChassisCan</code> that references the user. <a href="../lessons/0005-comm-users-and-channels.html">Lesson 8</a>.</p></li>
+</ol>
+<div class="older">
+<p><strong>Older releases.</strong> Up to 4.3.1 the main function of a ComM channel carries the channel ID instead of the short name: <code>ComM_MainFunction_&lt;Channel_Id&gt;</code>, for example <code>ComM_MainFunction_1</code>; the short name is used from 4.4.0. 4.4.0 has a single <code>Com_MainFunctionTx</code>; one per <code>ComMainFunctionTx</code> container came in R19-11.</p>
+</div>
+<p class="params-head">Parameters to look at</p>
+<div data-params="start"></div>
 
 <!-- ===================================================== 1 -->
 <h2 id="sleep">The bus never sleeps</h2>
@@ -75,27 +115,27 @@ table.old td:last-child { white-space: nowrap; }
 <li id="sleep-1"><strong>Another node still keeps the bus awake.</strong>
 <p>A node that is in <span class="term">Network Mode</span> (Repeat Message or Normal Operation) sends NM PDUs; every other node in Ready Sleep State stays awake as long as it receives them. This is correct behaviour on the gateway.</p>
 <p><span class="lbl">Confirm</span>The NM PDUs come from 0x21 or 0x22, and the gateway's CanNm is in Ready Sleep State.</p>
-<p><span class="lbl">Fix</span>On that node: find its open request with these same checks. <a href="../lessons/0013-the-cannm-states.html">Lesson 13</a>, <a href="../lessons/0014-the-nm-timers.html">lesson 14</a>.</p></li>
+<p><span class="lbl">Fix</span>On that node: find its open request with these same checks. <a href="../lessons/0013-the-cannm-states.html">Lesson 16</a>, <a href="../lessons/0014-the-nm-timers.html">lesson 17</a>.</p></li>
 <li id="sleep-2"><strong>A ComM user of this ECU still requests the channel or one of its PNCs.</strong>
 <p><code>UserChassis</code> requests a channel, <code>UserComfort</code> and <code>UserLighting</code> request a <span class="term">PNC</span>; a PNC in <code class="term">COMM_PNC_REQUESTED</code> keeps all its channels requested.</p>
 <p><span class="lbl">Confirm</span>NM PDUs with 0x10 in byte 0; the channel is in <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code>. With <code>ComMFullCommRequestNotificationEnabled</code> the port ComM_CurrentChannelRequest lists the users that request the channel.</p>
-<p><span class="lbl">Fix</span>The SWC must release with <code class="term">ComM_RequestComMode</code>(…, <code class="term">COMM_NO_COMMUNICATION</code>). For a PNC that stays requested see <a href="#pnc">a PNC stays requested</a>. <a href="../lessons/0005-comm-users-and-channels.html">Lesson 5</a>, <a href="../lessons/0041-the-comm-pnc-state-machine.html">lesson 41</a>.</p></li>
+<p><span class="lbl">Fix</span>The SWC must release with <code class="term">ComM_RequestComMode</code>(…, <code class="term">COMM_NO_COMMUNICATION</code>). For a PNC that stays requested see <a href="#pnc">a PNC stays requested</a>. <a href="../lessons/0005-comm-users-and-channels.html">Lesson 8</a>, <a href="../lessons/0041-the-comm-pnc-state-machine.html">lesson 44</a>.</p></li>
 <li id="sleep-3"><strong>Dcm still indicates active diagnostics.</strong>
 <p><span class="term">Dcm</span> calls <code class="term">ComM_DCM_ActiveDiagnostic</code> while a diagnostic request is processed or a session other than the <span class="term">default session</span> is active; ComM treats it like a request for <code class="term">COMM_FULL_COMMUNICATION</code>. A tester that keeps the session alive keeps the channel awake. Dcm goes back to the default session after the S3Server timeout and then calls <code class="term">ComM_DCM_InactiveDiagnostic</code> (SWS_Dcm_01373 to 01377).</p>
 <p><span class="lbl">Confirm</span>No user requests the channel, but it stays in <code class="term">COMM_FULL_COM_NETWORK_REQUESTED</code>; the Dcm session is not the default session.</p>
-<p><span class="lbl">Fix</span>End the session, or check that <code>DcmDslProtocolComMChannelRef</code> names the channel the tester really uses. <a href="../lessons/0010-dcm-keeps-the-channel-awake.html">Lesson 10</a>.</p></li>
+<p><span class="lbl">Fix</span>End the session, or check that <code>DcmDslProtocolComMChannelRef</code> names the channel the tester really uses. <a href="../lessons/0010-dcm-keeps-the-channel-awake.html">Lesson 13</a>.</p></li>
 <li id="sleep-4"><strong>Repeat Message Requests again and again.</strong>
 <p>With <code>CanNmNodeDetectionEnabled</code>, a received <span class="term">Repeat Message Request</span> sends every node from Normal Operation or Ready Sleep State back into the <span class="term">Repeat Message State</span> for <code>CanNmRepeatMessageTime</code>, and each node sends NM PDUs there (SWS_CanNm_00119, 00111). A node that calls <code class="term">Nm_RepeatMessageRequest</code> repeatedly keeps the whole cluster awake. With <code>CanNmPnHandleMultipleNetworkRequests</code>, every change of a requested PNC also re-enters the Repeat Message State.</p>
 <p><span class="lbl">Confirm</span>NM PDUs with bit 0 of the Control Bit Vector set appear again and again; their Source Node Identifier names the requester.</p>
-<p><span class="lbl">Fix</span>Find what calls the request on that node, or the PNC request that toggles. <a href="../lessons/0016-repeat-message-request-and-node-detection.html">Lesson 16</a>.</p></li>
+<p><span class="lbl">Fix</span>Find what calls the request on that node, or the PNC request that toggles. <a href="../lessons/0016-repeat-message-request-and-node-detection.html">Lesson 19</a>.</p></li>
 <li id="sleep-5"><strong>Partial networking lets every NM PDU keep the ECU awake.</strong>
 <p>With <code>CanNmPnEnabled</code>, an NM PDU counts only when it carries a PNC that passes the <span class="term">PNC filter mask</span> (SWS_CanNm_00503). Three things switch this off: <code>CanNmAllNmMessagesKeepAwake</code> = TRUE (every NM PDU counts; meant for gateways), a PN availability that was never confirmed (until <code class="term">CanNm_ConfirmPnAvailability</code> is called, all PNC requests count as relevant), and filter mask bytes that pass PNCs this ECU is not a member of.</p>
 <p><span class="lbl">Confirm</span>The NM PDUs that keep coming carry only PNC bits of other PNCs; the gateway still restarts its NM-Timeout Timer on them.</p>
-<p><span class="lbl">Fix</span>Filter mask bits only for the PNCs of this ECU; <code>CanNmAllNmMessagesKeepAwake</code> only on a gateway that must stay awake for all of them; check <code>CanSMPncSupport</code> and the transceiver if the confirmation is missing. <a href="../lessons/0042-eira-and-era.html">Lesson 42</a>, <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">lesson 43</a>.</p></li>
+<p><span class="lbl">Fix</span>Filter mask bits only for the PNCs of this ECU; <code>CanNmAllNmMessagesKeepAwake</code> only on a gateway that must stay awake for all of them; check <code>CanSMPncSupport</code> and the transceiver if the confirmation is missing. <a href="../lessons/0042-eira-and-era.html">Lesson 45</a>, <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">lesson 46</a>.</p></li>
 <li id="sleep-6"><strong>The NM variant is NONE.</strong>
 <p>A channel with <code class="term">ComMNmVariant</code> = <span class="term">NONE</span> has no NM; once requested it stays in full communication until the ECU is switched off.</p>
 <p><span class="lbl">Confirm</span>No NM PDU on the bus at all; the channel sits in <code class="term">COMM_FULL_COM_READY_SLEEP</code>.</p>
-<p><span class="lbl">Fix</span><span class="term">FULL</span> on a bus with NM, <span class="term">LIGHT</span> on a bus without NM that must shut down. <a href="../lessons/0008-nm-variants-per-channel.html">Lesson 8</a>.</p></li>
+<p><span class="lbl">Fix</span><span class="term">FULL</span> on a bus with NM, <span class="term">LIGHT</span> on a bus without NM that must shut down. <a href="../lessons/0008-nm-variants-per-channel.html">Lesson 11</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="sleep"></div>
@@ -114,26 +154,26 @@ table.old td:last-child { white-space: nowrap; }
 <li id="wake-1"><strong>The wakeup source is not enabled in the sleep mode.</strong>
 <p>In the <span class="term">GoSleep sequence</span> EcuM enables only the sources in <code>EcuMWakeupSourceMask</code> of the <span class="term">sleep mode</span> it uses (<code class="term">EcuM_EnableWakeupSources</code>).</p>
 <p><span class="lbl">Confirm</span>The mask of the selected <code>EcuMSleepMode</code> lacks <code>ECUM_WKSOURCE_BODYCAN</code>; the ECU still wakes on <code>ECUM_WKSOURCE_DOOR_PIN</code>.</p>
-<p><span class="lbl">Fix</span>Add the source to the mask. <a href="../lessons/0030-sleep-halt-and-poll.html">Lesson 30</a>.</p></li>
+<p><span class="lbl">Fix</span>Add the source to the mask. <a href="../lessons/0030-sleep-halt-and-poll.html">Lesson 33</a>.</p></li>
 <li id="wake-2"><strong>The transceiver is not set up to report a bus wakeup.</strong>
 <p>The <span class="term">CanTrcv</span> needs <code>CanTrcvWakeupByBusUsed</code> = TRUE and <code>CanTrcvWakeUpSupport</code> other than <code>CANTRCV_WAKEUP_NOT_SUPPORTED</code>;<code>CanTrcvWakeupSourceRef</code> names the EcuM source it reports; CanIf needs <code>CanIfTrcvWakeupSupport</code>. With polling, the sleep mode must be <span class="term">POLL</span> and the source <code>EcuMWakeupSourcePolling</code>.</p>
 <p><span class="lbl">Confirm</span>The transceiver's wake flag is set but no wakeup event follows, or <code class="term">CanTrcv_CheckWakeup</code> is never called.</p>
-<p><span class="lbl">Fix</span>Complete the chain transceiver → CanIf → EcuM. <a href="../lessons/0035-can-wakeup-end-to-end.html">Lesson 35</a>.</p></li>
+<p><span class="lbl">Fix</span>Complete the chain transceiver → CanIf → EcuM. <a href="../lessons/0035-can-wakeup-end-to-end.html">Lesson 38</a>.</p></li>
 <li id="wake-3"><strong>Selective wakeup filters the frame out.</strong>
 <p>With <code>CanTrcvPnEnabled</code> = TRUE the transceiver wakes only on a <span class="term">wakeup frame</span> that matches <code>CanTrcvPnFrameCanId</code> under <code>CanTrcvPnFrameCanIdMask</code> and whose payload has a 1 in a bit of the data mask. The gateway is a member of Comfort and Lighting: with the NM PDU as wakeup frame its data mask on byte 2 is 0x03.</p>
 <p><span class="lbl">Confirm</span>Compare the identifier and byte 2 of the waking NM PDU with the pattern. An NM PDU for a PNC outside the mask must not wake the ECU; that is correct.</p>
-<p><span class="lbl">Fix</span>Set the data mask bits for exactly the PNCs of this ECU. <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">Lesson 43</a>.</p></li>
+<p><span class="lbl">Fix</span>Set the data mask bits for exactly the PNCs of this ECU. <a href="../lessons/0043-selective-wakeup-in-the-transceiver.html">Lesson 46</a>.</p></li>
 <li id="wake-4"><strong>The wakeup is detected but not validated.</strong>
 <p>See <a href="#expired">the wakeup expires</a>.</p></li>
 <li id="wake-5"><strong>The wakeup source names no ComM channel.</strong>
 <p><code class="term">EcuM_ValidateWakeupEvent</code> calls <code class="term">ComM_EcuM_WakeUpIndication</code> only for the channels in <code>EcuMComMChannelRef</code> of the source (SWS_EcuM_02645). Without it the ECU runs, but body CAN is never started, and BswM sends the ECU back to sleep.</p>
 <p><span class="lbl">Confirm</span><code class="term">ECUM_WKSTATUS_VALIDATED</code> for <code>ECUM_WKSOURCE_BODYCAN</code>, but the channel stays in <code class="term">COMM_NO_COM_NO_PENDING_REQUEST</code>.</p>
-<p><span class="lbl">Fix</span>Reference <code>BodyCan</code> (and <code>EcuMComMPNCRef</code> for PNCs that the source should wake). <a href="../lessons/0034-wakeup-validation.html">Lesson 34</a>, <a href="../lessons/0048-woken-by-another-ecu.html">lesson 48</a>.</p></li>
+<p><span class="lbl">Fix</span>Reference <code>BodyCan</code> (and <code>EcuMComMPNCRef</code> for PNCs that the source should wake). <a href="../lessons/0034-wakeup-validation.html">Lesson 37</a>, <a href="../lessons/0048-woken-by-another-ecu.html">lesson 51</a>.</p></li>
 <li id="wake-6"><strong>The channel waits for communication allowed.</strong>
 <p>See <a href="#pending">a request stays pending</a>.</p></li>
 <li id="wake-7"><strong>This ECU should wake the bus itself, but a request is refused.</strong>
 <p>With <span class="term">wake up inhibition</span> (<code>ComMNoWakeup</code>) a user request for a channel in no or silent communication is inhibited (SWS_ComM_00218); with <span class="term">limit to COMM_NO_COMMUNICATION</span> (<code>ComMNoCom</code>) it is refused too. A wakeup from the bus is still handled. The request returns <code class="term">COMM_E_MODE_LIMITATION</code>.</p>
-<p><span class="lbl">Fix</span>Check the inhibition state, the values stored in NvM and <code>ComMEcuGroupClassification</code>. <a href="../lessons/0011-communication-inhibition.html">Lesson 11</a>.</p></li>
+<p><span class="lbl">Fix</span>Check the inhibition state, the values stored in NvM and <code>ComMEcuGroupClassification</code>. <a href="../lessons/0011-communication-inhibition.html">Lesson 14</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="wake"></div>
@@ -152,19 +192,19 @@ table.old td:last-child { white-space: nowrap; }
 <li id="expired-1"><strong>Only NM PDUs validate, but the waking node sends application frames first.</strong>
 <p>With <code>CanIfPublicWakeupCheckValidByNM</code> = TRUE, CanIf records only the first received NM PDU for validation; with FALSE, any configured received PDU counts (SWS_CANIF_00286).</p>
 <p><span class="lbl">Confirm</span>The trace in the validation window shows application frames, but no NM PDU before the timeout.</p>
-<p><span class="lbl">Fix</span>Set FALSE, or make the waking node send its NM PDUs early. <a href="../lessons/0035-can-wakeup-end-to-end.html">Lesson 35</a>.</p></li>
+<p><span class="lbl">Fix</span>Set FALSE, or make the waking node send its NM PDUs early. <a href="../lessons/0035-can-wakeup-end-to-end.html">Lesson 38</a>.</p></li>
 <li id="expired-2"><strong>The validation timeout is shorter than the time to the first frame.</strong>
 <p>The waking ECU needs its own startup time, and in the Repeat Message State the first NM PDU waits for <code>CanNmMsgCycleOffset</code> unless <span class="term">immediate transmission</span>s are used. The CanNm specification notes that the transmission offset can delay the first NM PDU significantly.</p>
 <p><span class="lbl">Confirm</span>Measure from the wakeup (transceiver wake flag, ECUM_WKSTATUS_PENDING) to the first NM PDU and compare with <code>EcuMValidationTimeout</code>.</p>
-<p><span class="lbl">Fix</span>A longer timeout on this ECU, or an earlier first NM PDU on the waking one. <a href="../lessons/0034-wakeup-validation.html">Lesson 34</a>, <a href="../lessons/0014-the-nm-timers.html">lesson 14</a>.</p></li>
+<p><span class="lbl">Fix</span>A longer timeout on this ECU, or an earlier first NM PDU on the waking one. <a href="../lessons/0034-wakeup-validation.html">Lesson 37</a>, <a href="../lessons/0014-the-nm-timers.html">lesson 17</a>.</p></li>
 <li id="expired-3"><strong>The CAN controller is not started for the validation.</strong>
 <p>The callout <code class="term">EcuM_StartWakeupSources</code> must call <code class="term">CanSM_StartWakeupSource</code>; only then are transceiver and controller running and <code class="term">CanIf_RxIndication</code> can be called at all.</p>
 <p><span class="lbl">Confirm</span>CanSM never enters <code class="term">CANSM_BSM_WUVALIDATION</code>.</p>
-<p><span class="lbl">Fix</span>Complete the callout (integrator code). <a href="../lessons/0035-can-wakeup-end-to-end.html">Lesson 35</a>.</p></li>
+<p><span class="lbl">Fix</span>Complete the callout (integrator code). <a href="../lessons/0035-can-wakeup-end-to-end.html">Lesson 38</a>.</p></li>
 <li id="expired-4"><strong>Nobody asks CanIf.</strong>
 <p><code class="term">CanIfPublicWakeupCheckValidSupport</code> must be TRUE, otherwise CanIf records nothing for validation, and the callout <code class="term">EcuM_CheckValidation</code> must call <code class="term">CanIf_CheckValidation</code> for the source.</p>
 <p><span class="lbl">Confirm</span>NM PDUs arrive in time, CanSM is in CANSM_BSM_WUVALIDATION, but the source never becomes validated.</p>
-<p><span class="lbl">Fix</span>Switch the support on and complete the callout. <a href="../lessons/0034-wakeup-validation.html">Lesson 34</a>.</p></li>
+<p><span class="lbl">Fix</span>Switch the support on and complete the callout. <a href="../lessons/0034-wakeup-validation.html">Lesson 37</a>.</p></li>
 <li id="expired-5"><strong>The wakeup was not a real one.</strong>
 <p>A disturbance on the bus or the wake line wakes the transceiver, but no ECU talks. Then EXPIRED is the intended result: validation exists to filter such wakeups.</p></li>
 </ol>
@@ -185,14 +225,14 @@ table.old td:last-child { white-space: nowrap; }
 <li id="pending-1"><strong>Communication allowed is never set.</strong>
 <p>ComM leaves <code class="term">COMM_NO_COM_REQUEST_PENDING</code> only when its flag <span class="term">communication allowed</span> is TRUE (SWS_ComM_00895). In EcuM Flex, BswM sets it through an action <code>BswMComMAllowCom</code> that calls <code class="term">ComM_CommunicationAllowed</code>. If the rule's condition never becomes true (an EcuM state that is not reached, a mode request port that never reports), the request waits forever.</p>
 <p><span class="lbl">Confirm</span>Trace the BswM rule: does its expression become true, and does its action list run?</p>
-<p><span class="lbl">Fix</span>A rule whose condition is reached after startup and after a wakeup. <a href="../lessons/0009-communication-allowed-and-bswm.html">Lesson 9</a>, <a href="../lessons/0027-bswm-as-the-glue.html">lesson 27</a>.</p></li>
+<p><span class="lbl">Fix</span>A rule whose condition is reached after startup and after a wakeup. <a href="../lessons/0009-communication-allowed-and-bswm.html">Lesson 12</a>, <a href="../lessons/0027-bswm-as-the-glue.html">lesson 30</a>.</p></li>
 <li id="pending-2"><strong>The action names another channel.</strong>
 <p><code>BswMComMAllowChannelRef</code> points to <code>ChassisCan</code> instead of <code>BodyCan</code>, or one action exists for two channels where two are needed.</p>
-<p><span class="lbl">Fix</span>One allow action per channel. <a href="../lessons/0009-communication-allowed-and-bswm.html">Lesson 9</a>.</p></li>
+<p><span class="lbl">Fix</span>One allow action per channel. <a href="../lessons/0009-communication-allowed-and-bswm.html">Lesson 12</a>.</p></li>
 <li id="pending-3"><strong>The bus state manager does not reach full communication.</strong>
 <p>CanSM repeats an unconfirmed request to CanIf <code>CanSMModeRequestRepetitionMax</code> times, <code>CanSMModeRequestRepetitionTime</code> apart, and then reports <code>CANSM_E_MODE_REQUEST_TIMEOUT</code> (SWS_CanSM_00385). The cause is then in the controller or transceiver configuration below CanSM.</p>
 <p><span class="lbl">Confirm</span>The error is reported; CanSM stays in <code class="term">CANSM_BSM_S_PRE_FULLCOM</code>.</p>
-<p><span class="lbl">Fix</span>Check <code>CanSMControllerId</code> and <code>CanSMTransceiverId</code> against CanIf. <a href="../lessons/0021-cansm-the-state-machine.html">Lesson 21</a>.</p></li>
+<p><span class="lbl">Fix</span>Check <code>CanSMControllerId</code> and <code>CanSMTransceiverId</code> against CanIf. <a href="../lessons/0021-cansm-the-state-machine.html">Lesson 24</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="pending"></div>
@@ -211,18 +251,18 @@ table.old td:last-child { white-space: nowrap; }
 <li id="pnc-1"><strong>Another ECU still requests the PNC.</strong>
 <p>The Door ECU (0x21) or, through Ethernet, the Head unit still sends the Comfort bit. While an ERA bit of Comfort is 1, the gateway keeps the PNC in <code class="term">COMM_PNC_REQUESTED</code> (SWS_ComM_01084).</p>
 <p><span class="lbl">Confirm</span>NM PDUs with the bit from a node other than 0x10; on the gateway <code class="term">ComM_Nm_UpdateERA</code> reports the bit for that channel.</p>
-<p><span class="lbl">Fix</span>On that ECU. <a href="../lessons/0042-eira-and-era.html">Lesson 42</a>.</p></li>
+<p><span class="lbl">Fix</span>On that ECU. <a href="../lessons/0042-eira-and-era.html">Lesson 45</a>.</p></li>
 <li id="pnc-2"><strong>A local user still requests it.</strong>
 <p><code>UserComfort</code> is mapped to Comfort through <code>ComMUserPerPnc</code>; its request holds the PNC in COMM_PNC_REQUESTED.</p>
-<p><span class="lbl">Fix</span>Release the user. <a href="../lessons/0041-the-comm-pnc-state-machine.html">Lesson 41</a>.</p></li>
+<p><span class="lbl">Fix</span>Release the user. <a href="../lessons/0041-the-comm-pnc-state-machine.html">Lesson 44</a>.</p></li>
 <li id="pnc-3"><strong>Two gateways mirror the bit to each other.</strong>
 <p>On a channel with <code>COMM_GATEWAY_TYPE_ACTIVE</code> the gateway sends every requested PNC back, including what it received on that channel (SWS_ComM_01072). If two gateways on one channel both have the type ACTIVE, each sees the other's bit in its ERA, and neither can release it.</p>
 <p><span class="lbl">Confirm</span>After every leaf node has released, the bit still comes from both gateways' Source Node Identifiers.</p>
-<p><span class="lbl">Fix</span>On a channel between two gateways, one coordinates it actively and the other has <code>COMM_GATEWAY_TYPE_PASSIVE</code>. <a href="../lessons/0044-the-pnc-gateway.html">Lesson 44</a>.</p></li>
+<p><span class="lbl">Fix</span>On a channel between two gateways, one coordinates it actively and the other has <code>COMM_GATEWAY_TYPE_PASSIVE</code>. <a href="../lessons/0044-the-pnc-gateway.html">Lesson 47</a>.</p></li>
 <li id="pnc-4"><strong>The timers are still running.</strong>
 <p>A PNC bit stays in EIRA and ERA for <code>NmPnResetTime</code> after the last NM PDU that carried it (SWS_Nm_00319, 00325); its value must be greater than the <span class="term">Message Cycle Time</span>. After that the PNC spends <code class="term">ComMPncPrepareSleepTimer</code> in <code class="term">COMM_PNC_PREPARE_SLEEP</code>. A large value of either looks like a PNC that does not go.</p>
 <p><span class="lbl">Confirm</span>Time from the last NM PDU with the bit to COMM_PNC_NO_COMMUNICATION; it equals the sum of the two times plus main function delays.</p>
-<p><span class="lbl">Fix</span>Values from the network design, the same for every ECU of the PNC. <a href="../lessons/0042-eira-and-era.html">Lesson 42</a>, <a href="../lessons/0041-the-comm-pnc-state-machine.html">lesson 41</a>.</p></li>
+<p><span class="lbl">Fix</span>Values from the network design, the same for every ECU of the PNC. <a href="../lessons/0042-eira-and-era.html">Lesson 45</a>, <a href="../lessons/0041-the-comm-pnc-state-machine.html">lesson 44</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="pnc"></div>
@@ -244,10 +284,10 @@ table.old td:last-child { white-space: nowrap; }
 <li id="busoff-2"><strong>The recovery never reaches the long time.</strong>
 <p>CanSM waits <code>CanSMBorTimeL1</code> before switching transmission on again, and <code>CanSMBorTimeL2</code> once <code>CanSMBorCounterL1ToL2</code> bus-offs have come without a passed recovery check. The check passes <code>CanSMBorTimeTxEnsured</code> after transmission is on again (or, with <code>CanSMBorTxConfirmationPolling</code>, when CanIf reports a transmit confirmation on all controllers), and that resets the count (SWS_CanSM_00514, 00515, 00496, 00497). If the check passes before the next bus-off comes, CanSM retries at the short time forever.</p>
 <p><span class="lbl">Confirm</span>Every retry uses the level 1 time, even after many bus-offs; DEM gets passed between them.</p>
-<p><span class="lbl">Fix</span><code>CanSMBorTimeTxEnsured</code> longer than the time a bus-off needs to come back; a moderate counter; a long level 2 time. <a href="../lessons/0022-cansm-bus-off-recovery.html">Lesson 22</a>.</p></li>
+<p><span class="lbl">Fix</span><code>CanSMBorTimeTxEnsured</code> longer than the time a bus-off needs to come back; a moderate counter; a long level 2 time. <a href="../lessons/0022-cansm-bus-off-recovery.html">Lesson 25</a>.</p></li>
 <li id="busoff-3"><strong>A bus-off delay callout shortens the waits.</strong>
 <p>With <code>CanSMEnableBusOffDelay</code>, the callout named in <code>CanSMGetBusOffDelayFunction</code> supplies the delay instead of the configured times (SWS_CanSM_00636).</p>
-<p><span class="lbl">Fix</span>Check what the callout returns. <a href="../lessons/0022-cansm-bus-off-recovery.html">Lesson 22</a>.</p></li>
+<p><span class="lbl">Fix</span>Check what the callout returns. <a href="../lessons/0022-cansm-bus-off-recovery.html">Lesson 25</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="busoff"></div>
@@ -265,21 +305,25 @@ table.old td:last-child { white-space: nowrap; }
 <ol class="causes">
 <li id="early-1"><strong>The NM variant is LIGHT.</strong>
 <p>A <span class="term">LIGHT</span> channel stays <code>ComMTMinFullComModeDuration</code> in network requested and then <code>ComMNmLightTimeout</code> in ready sleep, and goes to no communication without asking any other ECU.</p>
-<p><span class="lbl">Fix</span><span class="term">FULL</span> on a bus with NM, or timeouts that fit the other ECUs. <a href="../lessons/0008-nm-variants-per-channel.html">Lesson 8</a>.</p></li>
+<p><span class="lbl">Fix</span><span class="term">FULL</span> on a bus with NM, or timeouts that fit the other ECUs. <a href="../lessons/0008-nm-variants-per-channel.html">Lesson 11</a>.</p></li>
 <li id="early-2"><strong>The ECU is passive.</strong>
 <p>With <span class="term">PASSIVE</span>, or <code>NmPassiveModeEnabled</code> on the NM channel, the ECU sends no NM PDUs and cannot keep the bus awake; it goes down as soon as the others release.</p>
 <p><span class="lbl">Confirm</span>No NM PDU with this ECU's Source Node Identifier.</p>
-<p><span class="lbl">Fix</span>FULL with a transmitted NM PDU (<code>CanNmTxPdu</code>) if the ECU must keep the bus awake. <a href="../lessons/0017-passive-mode-communication-control-bus-load-reduction.html">Lesson 17</a>.</p></li>
+<p><span class="lbl">Fix</span>FULL with a transmitted NM PDU (<code>CanNmTxPdu</code>) if the ECU must keep the bus awake. <a href="../lessons/0017-passive-mode-communication-control-bus-load-reduction.html">Lesson 20</a>.</p></li>
 <li id="early-3"><strong>The NM-Timeout Time is too short for the cluster.</strong>
 <p>In Ready Sleep State only the NM PDUs of the others restart the NM-Timeout Timer. If <code>CanNmTimeoutTime</code> is not longer than the <code>CanNmMsgCycleTime</code> of the other nodes, the timer runs out between two of their NM PDUs.</p>
 <p><span class="lbl">Confirm</span>ComM toggles between silent and full communication while the others keep sending.</p>
-<p><span class="lbl">Fix</span>The cluster's values for the NM-Timeout Time and Message Cycle Time. <a href="../lessons/0014-the-nm-timers.html">Lesson 14</a>.</p></li>
+<p><span class="lbl">Fix</span>The cluster's values for the NM-Timeout Time and Message Cycle Time. <a href="../lessons/0014-the-nm-timers.html">Lesson 17</a>.</p></li>
 <li id="early-4"><strong>A mode limitation is active.</strong>
 <p>A BswM action <code>BswMComMModeLimitation</code> or a call of ComM_LimitChannelToNoComMode limits the channel: ComM leaves network requested at once (SWS_ComM_00890), and user requests return <code class="term">COMM_E_MODE_LIMITATION</code>. With <code>ComMNoCom</code> = TRUE the limitation is active from initialization.</p>
-<p><span class="lbl">Fix</span>Check the inhibition state and the BswM rule. <a href="../lessons/0011-communication-inhibition.html">Lesson 11</a>.</p></li>
+<p><span class="lbl">Fix</span>Check the inhibition state and the BswM rule. <a href="../lessons/0011-communication-inhibition.html">Lesson 14</a>.</p></li>
 <li id="early-5"><strong>The request ended earlier than expected.</strong>
 <p>A user released, or Dcm returned to the default session after the S3Server timeout and called <code class="term">ComM_DCM_InactiveDiagnostic</code>. A bus-off also takes the channel to silent communication for a while: see <a href="#busoff">bus-off loops</a>.</p>
-<p><span class="lbl">Fix</span>Follow the requests over time. <a href="../lessons/0007-network-requested-and-ready-sleep.html">Lesson 7</a>, <a href="../lessons/0010-dcm-keeps-the-channel-awake.html">lesson 10</a>.</p></li>
+<p><span class="lbl">Fix</span>Follow the requests over time. <a href="../lessons/0007-network-requested-and-ready-sleep.html">Lesson 10</a>, <a href="../lessons/0010-dcm-keeps-the-channel-awake.html">lesson 13</a>.</p></li>
+<li id="early-6"><strong>A main function runs at another period than configured.</strong>
+<p><code>CanNmMainFunctionPeriod</code>, <code>ComMMainFunctionPeriod</code> and <code>CanSMMainFunctionTimePeriod</code> tell the module how often its main function is called; implementations count their timers in main function calls computed from this period. If the task calls the function every 5 ms while the configuration says 0.01, every timer of the module runs twice as fast: the NM-Timeout Time and <code>ComMTMinFullComModeDuration</code> end after half their time. A task that is slower than configured stretches them instead, and the bus goes to sleep late.</p>
+<p><span class="lbl">Confirm</span>Measure the time between two calls of the main function, and the time from the last NM PDU of the others to <code class="term">Nm_PrepareBusSleepMode</code>; compare both with the configuration.</p>
+<p><span class="lbl">Fix</span>Make the task period and the configured period equal, and regenerate after changing either. <a href="../lessons/0014-the-nm-timers.html">Lesson 17</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="early"></div>
@@ -296,17 +340,17 @@ table.old td:last-child { white-space: nowrap; }
 <ol class="causes">
 <li id="forward-1"><strong>The PNC has no gateway type on its channels.</strong>
 <p>ComM uses the ERA only when <code>ComMPncGatewayEnabled</code> is TRUE and the channels of the PNC have a <code>ComMPncGatewayType</code> (SWS_ComM_01066). A PNC without one is handled like on an ECU without gateway.</p>
-<p><span class="lbl">Fix</span>Both channels <code>COMM_GATEWAY_TYPE_ACTIVE</code> on the example gateway. <a href="../lessons/0044-the-pnc-gateway.html">Lesson 44</a>.</p></li>
+<p><span class="lbl">Fix</span>Both channels <code>COMM_GATEWAY_TYPE_ACTIVE</code> on the example gateway. <a href="../lessons/0044-the-pnc-gateway.html">Lesson 47</a>.</p></li>
 <li id="forward-2"><strong>The filter mask blocks the bit on the receiving channel.</strong>
 <p>NmIf stores a received PNC request only if its bit is 1 in the filter mask (SWS_Nm_00323).</p>
 <p><span class="lbl">Confirm</span><code class="term">ComM_Nm_UpdateERA</code> for <code>BodyCan</code> never shows the bit.</p>
-<p><span class="lbl">Fix</span><code>NmPnFilterMaskByte</code> with index 0 (the first byte of the PNC bit vector, byte 2 of the NM PDU) and value 0x03. <a href="../lessons/0042-eira-and-era.html">Lesson 42</a>.</p></li>
+<p><span class="lbl">Fix</span><code>NmPnFilterMaskByte</code> with index 0 (the first byte of the PNC bit vector, byte 2 of the NM PDU) and value 0x03. <a href="../lessons/0042-eira-and-era.html">Lesson 45</a>.</p></li>
 <li id="forward-3"><strong>No ERA is computed for the channel.</strong>
 <p><code>NmPnEraCalcEnabled</code> must be TRUE on the receiving NM channel, with <code>NmPnEnabled</code> and partial networking in the bus NM (<code>CanNmPnEnabled</code>).</p>
-<p><span class="lbl">Fix</span>Switch them on. <a href="../lessons/0042-eira-and-era.html">Lesson 42</a>.</p></li>
+<p><span class="lbl">Fix</span>Switch them on. <a href="../lessons/0042-eira-and-era.html">Lesson 45</a>.</p></li>
 <li id="forward-4"><strong>The PNC is not mapped to the other channel.</strong>
 <p>ComM puts the bit into the IRA of channels in <code>ComMChannelPerPnc</code> or <code>ComMChannelPerTxOnlyPnc</code> only, and passes it with <code class="term">Nm_UpdateIRA</code>.</p>
-<p><span class="lbl">Fix</span>Map Comfort to <code>Eth</code>. <a href="../lessons/0044-the-pnc-gateway.html">Lesson 44</a>.</p></li>
+<p><span class="lbl">Fix</span>Map Comfort to <code>Eth</code>. <a href="../lessons/0044-the-pnc-gateway.html">Lesson 47</a>.</p></li>
 </ol>
 <p class="params-head">Parameters to look at</p>
 <div data-params="forward"></div>
@@ -346,18 +390,18 @@ table.old td:last-child { white-space: nowrap; }
 <table class="data old">
 <thead><tr><th>You find</th><th>Release</th><th>Read it as (R25-11)</th><th>Lessons</th></tr></thead>
 <tbody>
-<tr><td><code class="term">ComMPncComSignal</code> with <code>ComMPncComSignalDirection</code> (RX, TX), <code>ComMPncComSignalKind</code> (EIRA, ERA), <code>ComMPncComSignalChannelRef</code>, <code>ComMPncComSignalRef</code></td><td>4.4.0, R20-11</td><td>Nothing. NmIf calls <code class="term">ComM_Nm_UpdateEIRA</code> and <code class="term">ComM_Nm_UpdateERA</code>; ComM passes its requests with <code class="term">Nm_UpdateIRA</code>. The COM signals, COM I-PDUs and PduR routes of EIRA and ERA go too.</td><td><a href="../lessons/0053-pnc-through-com-signals.html">53</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a></td></tr>
-<tr><td><code>CanNmPnInfo</code> with <code>CanNmPnInfoOffset</code>, <code>CanNmPnInfoLength</code> (UdpNm: <code>UdpNmPnInfo</code>)</td><td>4.4.0 (range 1 to 7), R20-11 (1 to 63)</td><td><code>NmPncBitVectorOffset</code> in <code>NmGlobalProperties</code> (0 to 63) and <code>NmPncBitVectorLength</code> per <code class="term">NmChannelConfig</code>.</td><td><a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a>, <a href="../lessons/0057-the-nm-pdu-bit-by-bit.html">57</a></td></tr>
-<tr><td><code>CanNmPnFilterMaskByte</code> inside <code>CanNmPnInfo</code></td><td>4.4.0, R20-11</td><td><code>NmPnFilterMaskByte</code> per NmChannelConfig.</td><td><a href="../lessons/0042-eira-and-era.html">42</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a></td></tr>
-<tr><td><code>CanNmPnEiraCalcEnabled</code>, <code>CanNmPnResetTime</code> (in <code>CanNmGlobalConfig</code>), <code>CanNmPnEraCalcEnabled</code> (per channel)</td><td>4.4.0, R20-11</td><td><code>NmPnEiraCalcEnabled</code> and <code>NmPnResetTime</code> in NmGlobalProperties, <code>NmPnEraCalcEnabled</code> per NmChannelConfig.</td><td><a href="../lessons/0042-eira-and-era.html">42</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a></td></tr>
-<tr><td><code>CanNmPnEiraRxNSduRef</code>, <code>CanNmPnEraRxNSduRef</code> (UdpNm: <code>UdpNmPnEiraRxNSduRef</code>, <code>UdpNmPnEraRxNSduRef</code>)</td><td>4.4.0, R20-11</td><td>Nothing: EIRA and ERA are no longer PDUs.</td><td><a href="../lessons/0053-pnc-through-com-signals.html">53</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a></td></tr>
-<tr><td><code>ComMPncEnabled</code> in <code>ComMConfigSet</code></td><td>up to R24-11</td><td><code>ComMPncEnabled</code> per ComMChannel.</td><td><a href="../lessons/0055-configuration-map-comm-and-nm.html">55</a></td></tr>
-<tr><td><code class="term">ComMPncId</code> with values up to 63</td><td>up to R20-11</td><td>The same parameter; the range is 8 to 511 since R21-11.</td><td><a href="../lessons/0040-why-partial-networking.html">40</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">54</a></td></tr>
-<tr><td><code class="term">ComMNmVariant</code> = <code>LINSLAVE</code></td><td>4.4.0</td><td><span class="term">SLAVE_ACTIVE</span> (R20-11 also adds <span class="term">SLAVE_PASSIVE</span>).</td><td><a href="../lessons/0008-nm-variants-per-channel.html">8</a></td></tr>
-<tr><td><code>EcuMFixedGeneral</code>, <code>EcuMConfiguration/EcuMFixedConfiguration</code> with <code class="term">EcuMRunMinimumDuration</code></td><td>4.3.1 and older</td><td><span class="term">EcuM Flex</span>: a BswM rule decides the shutdown and calls <code class="term">EcuM_GoDownHaltPoll</code>; <span class="term">RUN request</span>s through <code>EcuMFlexUserConfig</code>. EcuM Fixed polled every channel with <code class="term">ComM_GetState</code>, which 4.4.0 removed.</td><td><a href="../lessons/0051-ecum-fixed.html">51</a>, <a href="../lessons/0052-ecum-fixed-and-flex-side-by-side.html">52</a></td></tr>
-<tr><td><code class="term">EcuMComMCommunicationAllowedList</code></td><td>4.3.1 and older</td><td>A BswM action <code>BswMComMAllowCom</code> per channel.</td><td><a href="../lessons/0009-communication-allowed-and-bswm.html">9</a>, <a href="../lessons/0051-ecum-fixed.html">51</a></td></tr>
-<tr><td><code>EcuMDriverInitListTwo</code>, <code>EcuMDriverInitListThree</code></td><td>4.3.1 and older</td><td><code>EcuMDriverInitListBswM</code> and BswM action lists.</td><td><a href="../lessons/0052-ecum-fixed-and-flex-side-by-side.html">52</a></td></tr>
-<tr><td><code>EcuMFixedUserConfig</code>, <code>EcuMTTII</code>, <code>EcuMNvramReadallTimeout</code>, <code>EcuMNvramWriteallTimeout</code></td><td>4.3.1 and older</td><td><code>EcuMFlexUserConfig</code> for the users; <span class="term">TTII</span> has no counterpart (the <span class="term">alarm clock</span> covers timed wakeups); EcuM Flex has no NvM timeouts.</td><td><a href="../lessons/0031-the-alarm-clock.html">31</a>, <a href="../lessons/0051-ecum-fixed.html">51</a></td></tr>
+<tr><td><code class="term">ComMPncComSignal</code> with <code>ComMPncComSignalDirection</code> (RX, TX), <code>ComMPncComSignalKind</code> (EIRA, ERA), <code>ComMPncComSignalChannelRef</code>, <code>ComMPncComSignalRef</code></td><td>4.4.0, R20-11</td><td>Nothing. NmIf calls <code class="term">ComM_Nm_UpdateEIRA</code> and <code class="term">ComM_Nm_UpdateERA</code>; ComM passes its requests with <code class="term">Nm_UpdateIRA</code>. The COM signals, COM I-PDUs and PduR routes of EIRA and ERA go too.</td><td><a href="../lessons/0053-pnc-through-com-signals.html">57</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a></td></tr>
+<tr><td><code>CanNmPnInfo</code> with <code>CanNmPnInfoOffset</code>, <code>CanNmPnInfoLength</code> (UdpNm: <code>UdpNmPnInfo</code>)</td><td>4.4.0 (range 1 to 7), R20-11 (1 to 63)</td><td><code>NmPncBitVectorOffset</code> in <code>NmGlobalProperties</code> (0 to 63) and <code>NmPncBitVectorLength</code> per <code class="term">NmChannelConfig</code>.</td><td><a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a>, <a href="../lessons/0057-the-nm-pdu-bit-by-bit.html">61</a></td></tr>
+<tr><td><code>CanNmPnFilterMaskByte</code> inside <code>CanNmPnInfo</code></td><td>4.4.0, R20-11</td><td><code>NmPnFilterMaskByte</code> per NmChannelConfig.</td><td><a href="../lessons/0042-eira-and-era.html">45</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a></td></tr>
+<tr><td><code>CanNmPnEiraCalcEnabled</code>, <code>CanNmPnResetTime</code> (in <code>CanNmGlobalConfig</code>), <code>CanNmPnEraCalcEnabled</code> (per channel)</td><td>4.4.0, R20-11</td><td><code>NmPnEiraCalcEnabled</code> and <code>NmPnResetTime</code> in NmGlobalProperties, <code>NmPnEraCalcEnabled</code> per NmChannelConfig.</td><td><a href="../lessons/0042-eira-and-era.html">45</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a></td></tr>
+<tr><td><code>CanNmPnEiraRxNSduRef</code>, <code>CanNmPnEraRxNSduRef</code> (UdpNm: <code>UdpNmPnEiraRxNSduRef</code>, <code>UdpNmPnEraRxNSduRef</code>)</td><td>4.4.0, R20-11</td><td>Nothing: EIRA and ERA are no longer PDUs.</td><td><a href="../lessons/0053-pnc-through-com-signals.html">57</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a></td></tr>
+<tr><td><code>ComMPncEnabled</code> in <code>ComMConfigSet</code></td><td>up to R24-11</td><td><code>ComMPncEnabled</code> per ComMChannel.</td><td><a href="../lessons/0055-configuration-map-comm-and-nm.html">59</a></td></tr>
+<tr><td><code class="term">ComMPncId</code> with values up to 63</td><td>up to R20-11</td><td>The same parameter; the range is 8 to 511 since R21-11.</td><td><a href="../lessons/0040-why-partial-networking.html">43</a>, <a href="../lessons/0054-reading-an-older-pnc-configuration.html">58</a></td></tr>
+<tr><td><code class="term">ComMNmVariant</code> = <code>LINSLAVE</code></td><td>4.4.0</td><td><span class="term">SLAVE_ACTIVE</span> (R20-11 also adds <span class="term">SLAVE_PASSIVE</span>).</td><td><a href="../lessons/0008-nm-variants-per-channel.html">11</a></td></tr>
+<tr><td><code>EcuMFixedGeneral</code>, <code>EcuMConfiguration/EcuMFixedConfiguration</code> with <code class="term">EcuMRunMinimumDuration</code></td><td>4.3.1 and older</td><td><span class="term">EcuM Flex</span>: a BswM rule decides the shutdown and calls <code class="term">EcuM_GoDownHaltPoll</code>; <span class="term">RUN request</span>s through <code>EcuMFlexUserConfig</code>. EcuM Fixed polled every channel with <code class="term">ComM_GetState</code>, which 4.4.0 removed.</td><td><a href="../lessons/0051-ecum-fixed.html">55</a>, <a href="../lessons/0052-ecum-fixed-and-flex-side-by-side.html">56</a></td></tr>
+<tr><td><code class="term">EcuMComMCommunicationAllowedList</code></td><td>4.3.1 and older</td><td>A BswM action <code>BswMComMAllowCom</code> per channel.</td><td><a href="../lessons/0009-communication-allowed-and-bswm.html">12</a>, <a href="../lessons/0051-ecum-fixed.html">55</a></td></tr>
+<tr><td><code>EcuMDriverInitListTwo</code>, <code>EcuMDriverInitListThree</code></td><td>4.3.1 and older</td><td><code>EcuMDriverInitListBswM</code> and BswM action lists.</td><td><a href="../lessons/0052-ecum-fixed-and-flex-side-by-side.html">56</a></td></tr>
+<tr><td><code>EcuMFixedUserConfig</code>, <code>EcuMTTII</code>, <code>EcuMNvramReadallTimeout</code>, <code>EcuMNvramWriteallTimeout</code></td><td>4.3.1 and older</td><td><code>EcuMFlexUserConfig</code> for the users; <span class="term">TTII</span> has no counterpart (the <span class="term">alarm clock</span> covers timed wakeups); EcuM Flex has no NvM timeouts.</td><td><a href="../lessons/0031-the-alarm-clock.html">34</a>, <a href="../lessons/0051-ecum-fixed.html">55</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -375,6 +419,14 @@ table.old td:last-child { white-space: nowrap; }
 (function () {
 
   const P = {
+    start: [
+      ['ComMMainFunctionPeriod', 'Cause 1: the period of the task that calls ComM_MainFunction_ChassisCan'],
+      ['CanSMMainFunctionTimePeriod', 'Cause 2: the period of the task that calls CanSM_MainFunction'],
+      ['CanNmMainFunctionPeriod', 'Cause 3: the period of the task that calls CanNm_MainFunction'],
+      ['BswMPduGroupSwitch', 'Cause 4: the action that starts the I-PDU groups of the channel'],
+      ['BswMEnabledPduGroupRef', 'Cause 4: the I-PDU groups of ChassisCan'],
+      ['ComMUserPerChannel', 'Cause 5: under ChassisCan, one per user of the channel']
+    ],
     sleep: [
       ['CanNmNodeDetectionEnabled', 'Cause 4: TRUE makes a received Repeat Message Request restart the Repeat Message State'],
       ['CanNmRepeatMessageTime', 'Cause 4: how long each such request keeps the nodes sending'],
@@ -445,7 +497,10 @@ table.old td:last-child { white-space: nowrap; }
       ['CanNmMsgCycleTime', 'Cause 3: compare across the cluster'],
       ['BswMComMModeLimitation', 'Cause 4: a BswM action that limits the channel'],
       ['ComMNoCom', 'Cause 4: limitation from initialization'],
-      ['ComMModeLimitationEnabled', 'Cause 4: limitation available at all']
+      ['ComMModeLimitationEnabled', 'Cause 4: limitation available at all'],
+      ['CanNmMainFunctionPeriod', 'Cause 6: equal to the period of the task'],
+      ['ComMMainFunctionPeriod', 'Cause 6: equal to the period of the task'],
+      ['CanSMMainFunctionTimePeriod', 'Cause 6: equal to the period of the task']
     ],
     forward: [
       ['ComMPncGatewayEnabled', 'Cause 1: TRUE'],
@@ -464,6 +519,18 @@ table.old td:last-child { white-space: nowrap; }
   // ---------- symptom chooser ----------
   // A node is a question {q, yes, no}; a leaf is {to: '#anchor', text}.
   const T = {
+    start: { label: 'The channel never starts', node: {
+      q: 'After the request, does the channel leave COMM_NO_COM_NO_PENDING_REQUEST?',
+      yes: { q: 'Does CanSM of the network reach CANSM_BSM_S_FULLCOM?',
+        yes: { q: 'Does this ECU send NM PDUs (its Source Node Identifier in byte 0)?',
+          yes: { to: '#start-4', text: 'NM runs, so the application frames are missing: the I-PDU groups are not started.' },
+          no: { to: '#start-3', text: 'The NM main function is not called.' } },
+        no: { q: 'Is CanSM_MainFunction called?',
+          yes: { to: '#pending', text: 'CanSM runs but does not reach full communication: follow "a request stays pending".' },
+          no: { to: '#start-2', text: 'The bus state manager\'s main function is not called.' } } },
+      no: { q: 'Is ComM_MainFunction of this channel called (breakpoint or counter)?',
+        yes: { to: '#start-5', text: 'ComM runs, so the request goes elsewhere: the user is mapped to another channel.' },
+        no: { to: '#start-1', text: 'ComM\'s main function for the channel is not called.' } } } },
     sleep: { label: 'The bus never sleeps', node: {
       q: 'Is the ComM channel of this ECU still in COMM_FULL_COM_NETWORK_REQUESTED?',
       yes: { q: 'Is a diagnostic session other than the default session active, or a diagnostic request running?',

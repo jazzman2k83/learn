@@ -30,7 +30,7 @@
 <h1>ComM users and channels</h1>
 <p class="lede"><span class="term">ComM</span> does not know SWCs or functions. It knows users, each of which asks for full or no communication, and channels, one per network. The configuration maps each user to channels or to PNCs, and per channel the highest request wins.</p>
 
-<p>Lesson 4 followed one request of <code>UserComfort</code> down to the bus. This lesson looks at the requests themselves: who may make them, what they can ask for, and how ComM combines them.</p>
+<p>Lesson 7 followed one request of <code>UserComfort</code> down to the bus. This lesson looks at the requests themselves: who may make them, what they can ask for, and how ComM combines them.</p>
 
 <h2>Users and channels</h2>
 <div class="cards">
@@ -56,7 +56,7 @@
 
 <h2>The highest requested mode wins</h2>
 <p>Per channel ComM keeps one target mode. If at least one of the requests on that channel asks for full communication, the target is full communication; only when all of them ask for no communication is the target no communication. The users do not see this arbitration: each user only sees its own request and the mode it gets.</p>
-<p>The target is not yet the actual mode. Switching a bus takes time (lesson 4), and an inhibition (lesson 11) may hold it back. The actual mode follows the target as soon as the bus state manager reports it.</p>
+<p>The target is not yet the actual mode. Switching a bus takes time (lesson 7), and an inhibition (lesson 14) may hold it back. The actual mode follows the target as soon as the bus state manager reports it.</p>
 
 <h2>Try it</h2>
 <p>Request and release the users and watch the target mode of each channel.</p>
@@ -71,15 +71,15 @@
 </div>
 
 <h2>The ports on the RTE</h2>
-<p>An SWC does not call <code>ComM_RequestComMode</code> directly. ComM is a service on the <span class="term">RTE</span> and provides two ports for each user:</p>
+<p>An SWC does not call <code>ComM_RequestComMode</code> directly. ComM is an <span class="term">AUTOSAR service</span> on the <span class="term">RTE</span> and provides two <span class="term">port</span>s for each user (lessons <a href="0059-from-a-function-call-to-a-port.html">4</a> to <a href="0061-service-ports-when-the-server-is-a-bsw-module.html">6</a> explain how such ports work):</p>
 <div class="cards">
   <div class="card m-rte"><p class="tag">client-server</p><h3>UR_{user}: ComM_UserRequest</h3><p>Operations <code>RequestComMode</code>, <code>GetRequestedComMode</code>, <code>GetCurrentComMode</code>, <code>GetMaxComMode</code> and <code>GetCurrentPNCComMode</code>. The user handle is a port-defined argument of the port, so the SWC never passes it: <code>UR_UserComfort</code> always means <code>UserComfort</code>.</p></div>
-  <div class="card m-rte"><p class="tag">mode switch</p><h3>UM_{user}: ComM_CurrentMode</h3><p>A <span class="term">mode switch port</span> (a port through which a module tells an SWC its current mode, and the RTE can start runnables on a change). Its mode group <code>currentMode</code> has the modes of <code>ComMMode</code>: full, silent and no communication. ComM switches it when the mode of the user's channels changes.</p></div>
+  <div class="card m-rte"><p class="tag">mode switch</p><h3>UM_{user}: ComM_CurrentMode</h3><p>A <span class="term">mode switch port</span>: the RTE can start runnables of the SWC on a change. Its mode group <code>currentMode</code> has the modes of <code>ComMMode</code>: full, silent and no communication. ComM switches it when the mode of the user's channels changes.</p></div>
 </div>
 <p>For a user with several channels whose modes differ, ComM reports the lowest of them, both on the mode switch port and in <code>GetCurrentComMode</code>. That is the mode the user can rely on for all of its channels.</p>
 
 <div class="older">
-<p><code>GetCurrentPNCComMode</code> (the current mode of the PNC of a PNC user) is new in R20-11; 4.4.0 has no <code>ComM_GetCurrentPNCComMode</code>. The ports <code>UR_{user}</code> and <code>UM_{user}</code> and <code>ComM_RequestComMode</code> are the same in 4.4.0, R20-11 and R25-11.</p>
+<p><code>GetCurrentPNCComMode</code> (the current mode of the PNC of a PNC user) is new in R20-11; 4.4.0 has no <code>ComM_GetCurrentPNCComMode</code>. The ports <code>UR_{user}</code> and <code>UM_{user}</code> and <code>ComM_RequestComMode</code> are the same in 4.4.0, R20-11 and R25-11. The error names of <code>ComM_UserRequest</code> changed in R24-11 (lesson <a href="0061-service-ports-when-the-server-is-a-bsw-module.html">6</a>); lesson <a href="0062-every-service-port-an-swc-can-use.html">54</a> lists ComM's other ports.</p>
 </div>
 
 <div class="note">
@@ -102,7 +102,6 @@
 <tr><td><code class="term">COMM_FULL_COMMUNICATION</code></td><td>The channel sends and receives; the highest mode</td></tr>
 <tr><td><code class="term">COMM_SILENT_COMMUNICATION</code></td><td>The channel receives but does not send; not requestable by users</td></tr>
 <tr><td><code class="term">COMM_NO_COMMUNICATION</code></td><td>The channel neither sends nor receives; the lowest mode</td></tr>
-<tr><td><span class="term">mode switch port</span></td><td>A port through which a module tells an SWC its current mode</td></tr>
 </tbody>
 </table>
 </div>

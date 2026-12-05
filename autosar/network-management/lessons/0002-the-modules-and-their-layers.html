@@ -67,7 +67,7 @@
 </div>
 
 <h2>Who talks to whom</h2>
-<p>Follow a request for communication through the map; lesson 4 does it call by call.</p>
+<p>Follow a request for communication through the map; lesson 7 does it call by call.</p>
 <ul>
 <li>The <span class="term">SWC</span> asks <span class="term">ComM</span> through a port of the <span class="term">RTE</span>. It never calls the bus modules.</li>
 <li><span class="term">ComM</span> passes the request down two paths per bus: to the <span class="term">bus state manager</span> (<span class="term">CanSM</span> or <span class="term">EthSM</span>), which switches the hardware on, and to the <span class="term">NmIf</span>, which starts network management on that bus through <span class="term">CanNm</span> or <span class="term">UdpNm</span>. Both report back to ComM when their part is done.</li>

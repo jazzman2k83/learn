@@ -23,7 +23,7 @@
 <p>This flow follows one PNC request through <span class="term">ComM</span>, <span class="term">NmIf</span>, <span class="term">CanNm</span> and <span class="term">UdpNm</span>, in the R25-11 way: PNC bits travel between ComM and the bus NMs through NmIf, in the <span class="term">IRA</span>, the <span class="term">ERA</span> and the <span class="term">EIRA</span>. Every call, its caller and its order are taken from the R25-11 specifications; where they leave a choice to the integrator, the step says so.</p>
 
 <h2>The starting point</h2>
-<p>The gateway runs, and all three channels are in <code class="term">COMM_FULL_COMMUNICATION</code>. <code>UserLighting</code> requests PNC Lighting, so PNC 17 is in <code class="term">COMM_PNC_REQUESTED</code> and the gateway's NM PDUs on body CAN carry 0x02 in byte 2, the one byte of the PNC bit vector (Comfort = bit 0, Lighting = bit 1, <a href="0003-the-example-ecu.html">lesson 3</a>). PNC Comfort is in <code class="term">COMM_PNC_NO_COMMUNICATION</code>. The gateway function of ComM is on, and body CAN and Ethernet are both <span class="term">active PNC gateway</span> channels: the gateway is the <span class="term">top-level PNC coordinator</span> of Comfort and Lighting (<a href="0044-the-pnc-gateway.html">lesson 44</a>).</p>
+<p>The gateway runs, and all three channels are in <code class="term">COMM_FULL_COMMUNICATION</code>. <code>UserLighting</code> requests PNC Lighting, so PNC 17 is in <code class="term">COMM_PNC_REQUESTED</code> and the gateway's NM PDUs on body CAN carry 0x02 in byte 2, the one byte of the PNC bit vector (Comfort = bit 0, Lighting = bit 1, <a href="0003-the-example-ecu.html">lesson 3</a>). PNC Comfort is in <code class="term">COMM_PNC_NO_COMMUNICATION</code>. The gateway function of ComM is on, and body CAN and Ethernet are both <span class="term">active PNC gateway</span> channels: the gateway is the <span class="term">top-level PNC coordinator</span> of Comfort and Lighting (<a href="0044-the-pnc-gateway.html">lesson 47</a>).</p>
 
 <h2>Try it</h2>
 <p>Choose where the request comes from and step through. The bands show the context: the runnable of the SWC, the main functions of ComM, CanNm and UdpNm, the reception callbacks and NmIf's updates. The lanes of ComM and NmIf are drawn highlighted.</p>
@@ -35,9 +35,9 @@
 
 <h2>Two ways in, the same way out</h2>
 <div class="cards">
-  <div class="card m-app"><p class="tag">inside · lessons 5, 41</p><h3>A local user</h3><p><code class="term">ComM_RequestComMode</code> of <code>UserComfort</code> moves PNC Comfort to <code class="term">COMM_PNC_REQUESTED</code> in the next ComM main function. ComM sets the Comfort bit in the IRA of both channels and passes each with <code class="term">Nm_UpdateIRA</code>.</p></div>
-  <div class="card m-nm"><p class="tag">outside · lessons 42, 44</p><h3>A request on Ethernet</h3><p>The Head unit's NM PDU arrives in UdpNm, which hands the bits to NmIf. NmIf updates the ERA of <code>Eth</code> and the EIRA and tells ComM with <code class="term">ComM_Nm_UpdateERA</code> and <code class="term">ComM_Nm_UpdateEIRA</code>. The ERA bit makes the gateway request Comfort itself.</p></div>
-  <div class="card m-nm"><p class="tag">out · lessons 15, 20</p><h3>Into the NM PDUs</h3><p>Each time CanNm or UdpNm is about to send, it fetches the IRA of its channel from NmIf with <code>Nm_PncBitVectorTxIndication</code> and copies it to byte 2. That is all it takes for the Door ECU or the Head unit to see the request.</p></div>
+  <div class="card m-app"><p class="tag">inside · lessons 8, 44</p><h3>A local user</h3><p><code class="term">ComM_RequestComMode</code> of <code>UserComfort</code> moves PNC Comfort to <code class="term">COMM_PNC_REQUESTED</code> in the next ComM main function. ComM sets the Comfort bit in the IRA of both channels and passes each with <code class="term">Nm_UpdateIRA</code>.</p></div>
+  <div class="card m-nm"><p class="tag">outside · lessons 45, 47</p><h3>A request on Ethernet</h3><p>The Head unit's NM PDU arrives in UdpNm, which hands the bits to NmIf. NmIf updates the ERA of <code>Eth</code> and the EIRA and tells ComM with <code class="term">ComM_Nm_UpdateERA</code> and <code class="term">ComM_Nm_UpdateEIRA</code>. The ERA bit makes the gateway request Comfort itself.</p></div>
+  <div class="card m-nm"><p class="tag">out · lessons 18, 23</p><h3>Into the NM PDUs</h3><p>Each time CanNm or UdpNm is about to send, it fetches the IRA of its channel from NmIf with <code>Nm_PncBitVectorTxIndication</code> and copies it to byte 2. That is all it takes for the Door ECU or the Head unit to see the request.</p></div>
 </div>
 
 <h2>Why the Head unit's request is not sent back to it</h2>
@@ -52,7 +52,7 @@
 </ul>
 
 <div class="older">
-<p>This page shows the R25-11 path only. Up to R20-11 (and in 4.4.0) ComM did not call <code class="term">Nm_UpdateIRA</code>, and NmIf took no part: CanNm and UdpNm computed EIRA and ERA themselves, and ComM read them and sent its own PNC requests through COM signals (<a href="0053-pnc-through-com-signals.html">lesson 53</a>). The NmIf path came as draft in R21-11 and replaced the COM path in R22-11. In 4.4.0 and R20-11 CanNm also calls <code>CanIf_Transmit</code> directly; the LSduR between them exists from R24-11.</p>
+<p>This page shows the R25-11 path only. Up to R20-11 (and in 4.4.0) ComM did not call <code class="term">Nm_UpdateIRA</code>, and NmIf took no part: CanNm and UdpNm computed EIRA and ERA themselves, and ComM read them and sent its own PNC requests through COM signals (<a href="0053-pnc-through-com-signals.html">lesson 57</a>). The NmIf path came as draft in R21-11 and replaced the COM path in R22-11. In 4.4.0 and R20-11 CanNm also calls <code>CanIf_Transmit</code> directly; the LSduR between them exists from R24-11.</p>
 </div>
 
 <div class="note">
@@ -81,16 +81,16 @@ const sendCan = [
   { ctx: 'CanNm_MainFunction', from: 'CanNm', to: 'NmIf', call: 'Nm_PncBitVectorTxIndication(BodyCan, <buffer>)',
     text: 'The Message Cycle Timer of body CAN expires. Before sending, CanNm fetches the PNC bit vector of its channel.' },
   { from: 'NmIf', note: 'copies IRA 0x03 · stores PNC 16 and 17 as requested in the EIRA',
-    text: 'NmIf copies the stored IRA into the buffer and, for the bits that pass the filter mask, marks the PNCs as requested in the EIRA; their reset timers restart (<a href="0042-eira-and-era.html">lesson 42</a>).' },
+    text: 'NmIf copies the stored IRA into the buffer and, for the bits that pass the filter mask, marks the PNCs as requested in the EIRA; their reset timers restart (<a href="0042-eira-and-era.html">lesson 45</a>).' },
   { from: 'CanNm', to: 'CanIf', call: 'LSduR_CanNmTransmit → CanIf_Transmit(NM PDU 0x10, byte 2 = 0x03)',
     text: 'CanNm copies the vector to byte 2 and sends the NM PDU of node 0x10 through the LSduR to CanIf. The Door ECU sees PNC 16 requested.' }
 ];
 
 const local = [
   { ctx: 'BodyControl runnable (task)', from: 'SWC', to: 'ComM', call: 'ComM_RequestComMode(UserComfort, COMM_FULL_COMMUNICATION)',
-    text: 'The SWC requests the Comfort functions through its port <code>UR_UserComfort</code> and the RTE (drawn as one call). ComM stores the request and returns E_OK (<a href="0004-one-request-from-top-to-bottom.html">lesson 4</a>).' },
+    text: 'The SWC requests the Comfort functions through its port <code>UR_UserComfort</code> and the RTE (drawn as one call). ComM stores the request and returns E_OK (<a href="0004-one-request-from-top-to-bottom.html">lesson 7</a>).' },
   { ctx: 'ComM_MainFunction_BodyCan', from: 'ComM', note: 'PNC Comfort: COMM_PNC_NO_COMMUNICATION → COMM_PNC_REQUESTED',
-    text: 'PNC state changes caused by a user request happen in a ComM main function, PNC actions before channel actions (<a href="0041-the-comm-pnc-state-machine.html">lesson 41</a>).' },
+    text: 'PNC state changes caused by a user request happen in a ComM main function, PNC actions before channel actions (<a href="0041-the-comm-pnc-state-machine.html">lesson 44</a>).' },
   { from: 'ComM', to: 'BswM', call: 'BswM_ComM_CurrentPNCMode(Comfort, COMM_PNC_REQUESTED)',
     text: 'The PNC state change goes to BswM.' },
   { from: 'ComM', to: 'NmIf', call: 'Nm_UpdateIRA(BodyCan, IRA = 0x03)',
@@ -109,7 +109,7 @@ const local = [
   { ctx: 'UdpNm_MainFunction', from: 'UdpNm', to: 'NmIf', call: 'Nm_PncBitVectorTxIndication(Eth, <buffer>)',
     text: 'On Ethernet the same happens in UdpNm\'s main function: it fetches the IRA of <code>Eth</code>, 0x01 ...' },
   { from: 'UdpNm', to: 'SoAd', call: 'SoAd_IfTransmit(NM PDU, byte 2 = 0x01)',
-    text: '... and sends its NM PDU through SoAd (<a href="0020-udpnm-nm-on-ethernet.html">lesson 20</a>). The Head unit sees PNC 16 requested.' }
+    text: '... and sends its NM PDU through SoAd (<a href="0020-udpnm-nm-on-ethernet.html">lesson 23</a>). The Head unit sees PNC 16 requested.' }
 ]);
 
 const head = [
@@ -118,7 +118,7 @@ const head = [
   { from: 'UdpNm', to: 'NmIf', call: 'Nm_PncBitVectorRxIndication(Eth, 0x01, &relevant)',
     text: 'The Partial Network Information Bit is set, so UdpNm extracts byte 2 and passes it to NmIf.' },
   { from: 'NmIf', note: 'filter mask passes PNC 16: ERA of Eth and EIRA set, reset timers restart',
-    text: 'PNC 16 is in the filter mask of <code>Eth</code>, so NmIf stores it as requested in the ERA of Ethernet and in the EIRA (<a href="0042-eira-and-era.html">lesson 42</a>) and sets the relevant flag to TRUE.' },
+    text: 'PNC 16 is in the filter mask of <code>Eth</code>, so NmIf stores it as requested in the ERA of Ethernet and in the EIRA (<a href="0042-eira-and-era.html">lesson 45</a>) and sets the relevant flag to TRUE.' },
   { ctx: 'NmIf: ERA and EIRA changed', from: 'NmIf', to: 'ComM', call: 'ComM_Nm_UpdateERA(Eth, ERA = 0x01)',
     text: 'NmIf forwards each change to ComM: the ERA of Ethernet ...' },
   { from: 'NmIf', to: 'ComM', call: 'ComM_Nm_UpdateEIRA(EIRA = 0x03)',

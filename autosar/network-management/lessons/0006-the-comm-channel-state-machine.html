@@ -18,7 +18,7 @@
 <h1>The ComM channel state machine</h1>
 <p class="lede">For every <span class="term">channel</span>, <span class="term">ComM</span> runs one state machine. Its three main states are the three <span class="term">communication modes</span>; four sub-states make switching on and off an orderly process.</p>
 
-<p>Lesson 5 showed how a <span class="term">ComM user</span> asks for a communication mode with <code class="term">ComM_RequestComMode</code>. This lesson shows what ComM does with that request: which state the channel is in, what moves it to the next state, and whom ComM calls on the way.</p>
+<p>Lesson 8 showed how a <span class="term">ComM user</span> asks for a communication mode with <code class="term">ComM_RequestComMode</code>. This lesson shows what ComM does with that request: which state the channel is in, what moves it to the next state, and whom ComM calls on the way.</p>
 
 <h2>Three main states, one per communication mode</h2>
 <p>ComM runs one state machine per channel, and each one works independently of the others. On the example ECU, <code>ChassisCan</code> can communicate while <code>BodyCan</code> sleeps. The three main states carry the names of the three communication modes, and each one grants the channel a different capability:</p>
@@ -33,13 +33,13 @@
 </table>
 </div>
 <p>After initialization every channel is in <code class="term">COMM_NO_COMMUNICATION</code>. ComM does not report this first state to the users, because the RTE is not running yet at that moment. After that, every change of the main state is reported to all users of the channel. The sub-states below stay invisible to the users: they only ever see the three modes.</p>
-<p>Whenever the channel enters a main state, ComM asks the <span class="term">bus state manager</span> of the channel (<span class="term">CanSM</span> on a CAN network) for exactly that mode. CanSM switches the controller and transceiver and reports the reached mode back; lesson 21 shows how. <code class="term">COMM_SILENT_COMMUNICATION</code> is never requested by a user: ComM uses it on the way down, so that the ECU still listens while the others finish.</p>
+<p>Whenever the channel enters a main state, ComM asks the <span class="term">bus state manager</span> of the channel (<span class="term">CanSM</span> on a CAN network) for exactly that mode. CanSM switches the controller and transceiver and reports the reached mode back; lesson 24 shows how. <code class="term">COMM_SILENT_COMMUNICATION</code> is never requested by a user: ComM uses it on the way down, so that the ECU still listens while the others finish.</p>
 
 <h2>Four sub-states</h2>
 <p>Two main states are split in two:</p>
 <div class="cards">
   <div class="card m-comm"><p class="tag">inside COMM_NO_COMMUNICATION</p><h3><code>COMM_NO_COM_NO_PENDING_REQUEST</code></h3><p>The default. Nobody wants the channel. A user request, a wakeup reported by <span class="term">EcuM</span> or active diagnostics moves it on.</p></div>
-  <div class="card m-comm"><p class="tag">inside COMM_NO_COMMUNICATION</p><h3><code>COMM_NO_COM_REQUEST_PENDING</code></h3><p>Full communication is wanted, but ComM waits until <span class="term">communication allowed</span> (a flag per channel, set by the ECU's mode management once the ECU is ready to communicate on it; lesson 9) is true. Then it switches at once.</p></div>
+  <div class="card m-comm"><p class="tag">inside COMM_NO_COMMUNICATION</p><h3><code>COMM_NO_COM_REQUEST_PENDING</code></h3><p>Full communication is wanted, but ComM waits until <span class="term">communication allowed</span> (a flag per channel, set by the ECU's mode management once the ECU is ready to communicate on it; lesson 12) is true. Then it switches at once.</p></div>
   <div class="card m-comm"><p class="tag">inside COMM_FULL_COMMUNICATION</p><h3><code>COMM_FULL_COM_NETWORK_REQUESTED</code></h3><p>Something in this ECU needs the channel. ComM asks <span class="term">network management</span> to keep the bus awake.</p></div>
   <div class="card m-comm"><p class="tag">inside COMM_FULL_COMMUNICATION</p><h3><code>COMM_FULL_COM_READY_SLEEP</code></h3><p>Nothing in this ECU needs the channel any more. ComM has released the network but still communicates, until network management lets the bus sleep.</p></div>
 </div>

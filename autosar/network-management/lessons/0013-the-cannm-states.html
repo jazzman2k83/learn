@@ -16,7 +16,7 @@
 
 <p class="kicker" data-kicker>Network Management</p>
 <h1>The CanNm states</h1>
-<p class="lede"><span class="term">CanNm</span> runs the coordination algorithm of lesson 12 on one CAN network. It does so with three modes and, inside the first one, three states. This lesson walks through all of them.</p>
+<p class="lede"><span class="term">CanNm</span> runs the coordination algorithm of lesson 15 on one CAN network. It does so with three modes and, inside the first one, three states. This lesson walks through all of them.</p>
 
 <p>Each node runs its own copy of this state machine. It sees only two things: whether its own ECU needs the bus (the network is requested or released) and the <span class="term">NM PDUs</span> it sends and receives. From these alone, all nodes of the bus reach the same decision.</p>
 
@@ -26,7 +26,7 @@
   <div class="card m-nm"><p class="tag">calming down</p><h3>Prepare Bus-Sleep Mode</h3><p><span class="term">Prepare Bus-Sleep Mode</span> (the bus is quietening down: queued messages are sent, then no node sends any more). It lasts a fixed wait.</p></div>
   <div class="card m-nm"><p class="tag">asleep</p><h3>Bus-Sleep Mode</h3><p><span class="term">Bus-Sleep Mode</span> (the bus sleeps; controller and transceiver can go into low-power modes). After initialization CanNm is here.</p></div>
 </div>
-<p>CanNm reports every change of mode upward: through <span class="term">NmIf</span> to <span class="term">ComM</span>. Entering Network Mode, Prepare Bus-Sleep Mode or Bus-Sleep Mode each has its own report; lesson 6 showed what ComM does with them.</p>
+<p>CanNm reports every change of mode upward: through <span class="term">NmIf</span> to <span class="term">ComM</span>. Entering Network Mode, Prepare Bus-Sleep Mode or Bus-Sleep Mode each has its own report; lesson 9 showed what ComM does with them.</p>
 
 <h2>Three states inside Network Mode</h2>
 <div class="cards">
@@ -64,7 +64,7 @@
 <text x="130" y="306" class="d-s d-c">NM PDU received: only reported,</text><text x="130" y="318" class="d-s d-c">no change of mode</text>
 </svg>
 </div>
-<figcaption><b>Figure 1.</b> The CanNm state machine of one node, without the optional features of lessons 16 to 18. Every way into Network Mode leads to the Repeat Message State.</figcaption>
+<figcaption><b>Figure 1.</b> The CanNm state machine of one node, without the optional features of lessons 19 to 21. Every way into Network Mode leads to the Repeat Message State.</figcaption>
 </figure>
 
 <h2>Requested and released</h2>
@@ -77,7 +77,7 @@
 <p>Released does not mean asleep. In the Ready Sleep State the node still communicates; it just no longer votes for staying awake.</p>
 
 <h2>The way down and the way back</h2>
-<p>A node in the Ready Sleep State waits until no NM PDU has been seen for the <span class="term">NM-Timeout Time</span> (a timer restarted by every NM PDU sent or received; lesson 14). Each NM PDU of another node restarts it. When it runs out, the node enters Prepare Bus-Sleep Mode and stays there for the <span class="term">Wait Bus-Sleep Time</span> (the length of the calm-down phase; lesson 14). Then it enters Bus-Sleep Mode. Because all nodes see the same last NM PDU and use the same times, they fall asleep at about the same moment.</p>
+<p>A node in the Ready Sleep State waits until no NM PDU has been seen for the <span class="term">NM-Timeout Time</span> (a timer restarted by every NM PDU sent or received; lesson 17). Each NM PDU of another node restarts it. When it runs out, the node enters Prepare Bus-Sleep Mode and stays there for the <span class="term">Wait Bus-Sleep Time</span> (the length of the calm-down phase; lesson 17). Then it enters Bus-Sleep Mode. Because all nodes see the same last NM PDU and use the same times, they fall asleep at about the same moment.</p>
 <p>Three things bring a node back into Network Mode, always into the Repeat Message State:</p>
 <ul>
 <li>its own ECU requests the network, in Bus-Sleep Mode or in Prepare Bus-Sleep Mode;</li>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- learn-hub --><script src="../../../assets/hub.js"></script><link rel="stylesheet" href="../../../assets/hub-course.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three ways to talk through the RTE · Network Management</title>
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/course.css">
+<style>
+pre.code { font-family: var(--mono); font-size: 0.8rem; line-height: 1.45; background: var(--head); border: 1px solid var(--rule); padding: 0.6rem 0.8rem; overflow-x: auto; margin: 0.6rem 0 1rem; white-space: pre; }
+pre.code .c { color: var(--muted); }
+.kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin: 0 0 0.8rem; }
+@media (max-width: 44rem) { .kinds { grid-template-columns: 1fr 1fr; } }
+.kinds button { width: 100%; text-align: left; padding: 0.5rem 0.7rem; line-height: 1.35; }
+.kinds button small { display: block; font-size: 0.72rem; color: var(--muted); }
+.kinds button[aria-pressed="true"] { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.kinds button[aria-pressed="true"] small { color: var(--on-brand); }
+</style>
+</head>
+<body>
+<nav class="learn-bar" aria-label="Course navigation"><a class="learn-home" href="../../../index.html">&larr; All courses</a><a class="learn-course" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><a class="learn-changes" href="../changes.html">What's new</a><button type="button" class="learn-theme" data-learn-theme>&#9790;</button></nav>
+<header class="topbar"><a class="brand" href="../index.html">Network and Mode Management in AUTOSAR Classic</a><button type="button" class="theme-toggle" data-theme-toggle>☾ Dark</button></header>
+<main>
+
+<p class="kicker" data-kicker>Network Management</p>
+<h1>Three ways to talk through the RTE</h1>
+<p class="lede">A <span class="term">port interface</span> is one of a few kinds, and the kind decides how the two ends talk: one side publishes data, or one side calls the other and waits for an answer, or one side switches a mode that many others follow. Everything an SWC does with ComM, EcuM and BswM uses one of these three.</p>
+
+<p>Lesson 4 introduced ports, connectors and <span class="term">runnable</span>s. This lesson explains the three kinds of port interface that matter for network and mode management, with the RTE functions an SWC calls for each.</p>
+
+<h2>Sender-receiver: publishing data</h2>
+<p>A <span class="term">sender-receiver interface</span> (a port interface through which data flows one way, from a sender to receivers) contains one or more <span class="term">data element</span>s (a named piece of data in a sender-receiver interface, with a data type). It works like a notice board: the sender pins up the newest value, and each receiver looks at it when it wants to. Nothing comes back to the sender, and the sender does not know who reads.</p>
+<pre class="code"><span class="c">/* sender */</span>
+Rte_Write_DoorStatus_open(TRUE);
+
+<span class="c">/* receiver */</span>
+boolean isOpen;
+Rte_Read_DoorStatus_open(&amp;isOpen);</pre>
+<p>The names follow the same pattern as before: <code class="term">Rte_Write</code> (the RTE API with which a sender writes a data element through its provided port) and <code class="term">Rte_Read</code> (the RTE API with which a receiver reads a data element through its required port), each followed by the SWC's own port name and the data element. One sender may have many receivers, and several senders may write to one receiver. If the receiver sits on another ECU, the RTE hands the value to COM, which sends it as a signal; the COM course follows that path.</p>
+<p>A receiver can have its runnable started when new data arrives (a <code>DataReceivedEvent</code>). Two variants exist that this course does not need: implicit access (<code>Rte_IRead</code>, <code>Rte_IWrite</code>: the RTE copies the data before and after the runnable) and queued data (<code>Rte_Send</code>, <code>Rte_Receive</code>: every value is kept, like messages in a mailbox).</p>
+<p><strong>In network and mode management:</strong> an SWC requests a mode from <span class="term">BswM</span> through a sender-receiver port; ComM publishes which users currently request full communication on a channel the same way.</p>
+
+<h2>Client-server: calling a function</h2>
+<p>A <span class="term">client-server interface</span> (a port interface through which a client calls operations that a server carries out) contains one or more <span class="term">operation</span>s (a function of a client-server interface, with its arguments and its possible errors). This is the closest thing to a C function call, and the one you saw in lesson 4: the client calls <code class="term">Rte_Call</code>, the RTE has the server's runnable executed (an <code>OperationInvokedEvent</code>), and the result comes back.</p>
+<div class="cards">
+  <div class="card m-app"><p class="tag">synchronous</p><h3>Call and wait</h3><p>In a <span class="term">synchronous call</span> (a client-server call in which <code>Rte_Call</code> returns only when the server has finished) the result and the OUT arguments are there when the call returns. Every call of ComM and EcuM in this course is used this way.</p></div>
+  <div class="card m-app"><p class="tag">asynchronous</p><h3>Call now, collect later</h3><p>In an <span class="term">asynchronous call</span> (a client-server call in which <code>Rte_Call</code> only starts the operation) the client fetches the result later with <code class="term">Rte_Result</code> (the RTE API that collects the result of an asynchronous call), either by asking or in a runnable that the RTE starts when the result is there.</p></div>
+</div>
+<p>Many clients may call one server; one client cannot call several servers with one call. The value that <code>Rte_Call</code> returns tells two kinds of failure apart:</p>
+<ul>
+<li><strong>infrastructure errors</strong> that the RTE itself detects, for example <code>RTE_E_TIMEOUT</code> when a server did not answer in time;</li>
+<li><strong>application errors</strong>: an <span class="term">application error</span> (an error that a server operation may return, declared with a name and a number in the client-server interface) is defined in the interface, and the RTE generates a constant for it named <code>RTE_E_&lt;interface&gt;_&lt;error&gt;</code>. ComM's interface <code>ComM_UserRequest</code>, for example, declares a mode limitation error (lesson 6).</li>
+</ul>
+
+<h2>Mode switch: one switches, many follow</h2>
+<p>A <span class="term">mode declaration group</span> (a named set of modes with one initial mode) lists the modes something can be in. ComM's group <code>ComMMode</code>, for example, has the modes <code>COMM_FULL_COMMUNICATION</code>, <code>COMM_SILENT_COMMUNICATION</code> and <code>COMM_NO_COMMUNICATION</code>, and starts in <code>COMM_NO_COMMUNICATION</code>.</p>
+<p>A <span class="term">mode switch interface</span> (a port interface that carries one mode declaration group from a mode manager to mode users) connects one <span class="term">mode manager</span> (the one that decides the mode and switches it) with any number of <span class="term">mode user</span>s (those that follow it). There is only ever one mode manager for a mode. The port of a mode user is a <span class="term">mode switch port</span> (a port through which a module tells an SWC its current mode).</p>
+<pre class="code"><span class="c">/* mode manager */</span>
+Rte_Switch_currentMode_currentMode(RTE_MODE_EcuM_Mode_RUN);
+
+<span class="c">/* mode user: ask for the current mode */</span>
+if (Rte_Mode_ComfortMode_currentMode() == RTE_MODE_ComMMode_COMM_FULL_COMMUNICATION) { ... }</pre>
+<p>The mode manager calls <code class="term">Rte_Switch</code> (the RTE API with which a mode manager switches a mode); the example is how the EcuM specification shows its own mode switch. A mode user can ask with <code class="term">Rte_Mode</code> (the RTE API that returns the current mode of a mode switch port). The RTE generates a constant for every mode, <code>RTE_MODE_&lt;group&gt;_&lt;mode&gt;</code>. While a switch is in progress, <code>Rte_Mode</code> returns <code>RTE_TRANSITION_&lt;group&gt;</code>.</p>
+<p>The real strength is that the mode user does not have to ask. Its description can say "start this runnable on entering <code>COMM_FULL_COMMUNICATION</code>" (a <code>SwcModeSwitchEvent</code>, on entry, on exit or on a transition), and it can say "do not run this runnable while the mode is <code>COMM_NO_COMMUNICATION</code>". The RTE does the rest.</p>
+<p><strong>In network and mode management:</strong> ComM is the mode manager of each user's mode (port <code>UM_{user}</code>), EcuM of the ECU mode, and BswM of the modes that SWCs request from it.</p>
+
+<h2>Try it</h2>
+<p>Choose a kind and step through it. The examples use the body gateway: <code>BodyControl</code> is the SWC from lesson 4, <code>InteriorLight</code> and <code>Logger</code> are two more SWCs on the same ECU.</p>
+<div class="panel" id="kinds-panel">
+<div class="kinds no-print">
+<button type="button" aria-pressed="true" data-k="0">Sender-receiver<small>Rte_Write, Rte_Read</small></button>
+<button type="button" aria-pressed="false" data-k="1">Client-server, synchronous<small>Rte_Call waits</small></button>
+<button type="button" aria-pressed="false" data-k="2">Client-server, asynchronous<small>Rte_Call, Rte_Result</small></button>
+<button type="button" aria-pressed="false" data-k="3">Mode switch<small>Rte_Switch, mode users</small></button>
+</div>
+<div id="seq"></div>
+</div>
+
+<h2>The three side by side</h2>
+<div class="table-wrap">
+<table class="data">
+<thead><tr><th></th><th>Sender-receiver</th><th>Client-server</th><th>Mode switch</th></tr></thead>
+<tbody>
+<tr><td>What moves</td><td>Data elements</td><td>A call with arguments, and its result</td><td>The current mode of one mode declaration group</td></tr>
+<tr><td>Who to whom</td><td>One or many senders to one or many receivers</td><td>Many clients to one server</td><td>One mode manager to many mode users</td></tr>
+<tr><td>An answer?</td><td>No</td><td>Yes: return value and OUT arguments</td><td>No; the users follow the mode</td></tr>
+<tr><td>SWC calls</td><td><code>Rte_Write</code>, <code>Rte_Read</code></td><td><code>Rte_Call</code> (and <code>Rte_Result</code>)</td><td><code>Rte_Switch</code>, <code>Rte_Mode</code></td></tr>
+<tr><td>Runnables started by</td><td><code>DataReceivedEvent</code></td><td><code>OperationInvokedEvent</code> (server)</td><td><code>SwcModeSwitchEvent</code></td></tr>
+<tr><td>Here, for example</td><td>Mode requests to BswM</td><td>Requests to ComM and EcuM</td><td>The mode of a ComM user, the ECU mode</td></tr>
+</tbody>
+</table>
+</div>
+<p>The RTE knows a few more kinds (parameter interfaces for constant data, NV data interfaces for data in non-volatile memory, trigger interfaces that only start runnables). The services of network and mode management do not use them.</p>
+
+<div class="older">
+<p>The three kinds of interface, their API names (<code>Rte_Write</code>, <code>Rte_Read</code>, <code>Rte_Call</code>, <code>Rte_Result</code>, <code>Rte_Switch</code>, <code>Rte_Mode</code>) and the names of the generated constants are the same in 4.2.2, 4.4.0, R20-11 and R25-11. From R20-11, a call point or mode switch point may be configured without a return value; then <code>Rte_Call</code> and <code>Rte_Switch</code> return <code>void</code> instead of <code>Std_ReturnType</code>. In 4.4.0 they always return <code>Std_ReturnType</code>.</p>
+</div>
+
+<div class="note">
+<p><strong>Things to notice.</strong> Only client-server gives the caller an answer. A mode has exactly one manager, and its users can have runnables started on a switch instead of asking. Every API name contains the SWC's own port name. An application error is part of the interface, not of the RTE.</p>
+</div>
+
+<h2>Check yourself <span class="opt">optional</span></h2>
+<p>Answer from memory.</p>
+<div id="quiz" class="no-print"></div>
+
+<h2>New terms in this lesson</h2>
+<div class="table-wrap">
+<table class="data words">
+<thead><tr><th>Term</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><span class="term">sender-receiver interface</span></td><td>A port interface through which data flows one way, from senders to receivers</td></tr>
+<tr><td><span class="term">data element</span></td><td>A named piece of data in a sender-receiver interface</td></tr>
+<tr><td><span class="term">client-server interface</span></td><td>A port interface through which a client calls operations that a server carries out</td></tr>
+<tr><td><span class="term">operation</span></td><td>A function of a client-server interface, with its arguments and its possible errors</td></tr>
+<tr><td><span class="term">synchronous call</span></td><td>A client-server call that returns only when the server has finished</td></tr>
+<tr><td><span class="term">asynchronous call</span></td><td>A client-server call that only starts the operation; the result is collected later</td></tr>
+<tr><td><span class="term">application error</span></td><td>An error that a server operation may return, declared in the client-server interface</td></tr>
+<tr><td><span class="term">mode declaration group</span></td><td>A named set of modes with one initial mode</td></tr>
+<tr><td><span class="term">mode switch interface</span></td><td>A port interface that carries one mode declaration group from a mode manager to mode users</td></tr>
+<tr><td><span class="term">mode manager</span></td><td>The one that decides a mode and switches it; there is one per mode</td></tr>
+<tr><td><span class="term">mode user</span></td><td>An SWC or module that follows a mode switched by a mode manager</td></tr>
+<tr><td><span class="term">mode switch port</span></td><td>A port through which a module tells an SWC its current mode</td></tr>
+<tr><td><code class="term">Rte_Write</code>, <code class="term">Rte_Read</code></td><td>The RTE APIs for writing and reading a data element</td></tr>
+<tr><td><code class="term">Rte_Result</code></td><td>The RTE API that collects the result of an asynchronous call</td></tr>
+<tr><td><code class="term">Rte_Switch</code>, <code class="term">Rte_Mode</code></td><td>The RTE APIs for switching a mode and for reading the current mode</td></tr>
+</tbody>
+</table>
+</div>
+<p class="source">Source: <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_RTE.pdf">Specification of RTE, R25-11</a>, chapters 2.2.3, 4.3, 4.4, 5.5.1 and 5.6; <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_COMManager.pdf">Specification of Communication Manager, R25-11</a>, chapter 8.7; <a href="https://www.autosar.org/fileadmin/standards/R25-11/CP/AUTOSAR_CP_SWS_ECUStateManager.pdf">Specification of ECU State Manager, R25-11</a>, chapter 8.8.6.</p>
+
+<nav class="course" data-nav></nav>
+
+</main>
+<script src="../assets/course.js"></script>
+<script src="../assets/glossary.js"></script>
+<script src="../assets/sequence.js"></script>
+<script src="../assets/quiz.js"></script>
+<script>
+const nb = (n) => ' '.repeat(Math.ceil(n));
+const pad = (steps) => steps.map((s) => s.note ? Object.assign({}, s, { note: s.note + nb((s.note.match(/[A-Z_]/g) || []).length * 0.35) })
+  : Object.assign({}, s, { call: s.call + nb(s.call.length * 0.06) }));
+const stories = [
+  { lanes: ['BodyControl', 'RTE', 'InteriorLight'], steps: pad([
+    { ctx: 'BodyControl runnable (task A)', from: 'BodyControl', to: 'RTE', call: 'Rte_Write_DoorStatus_open(TRUE)',
+      text: 'The sender writes the new value through its provided port. It does not know who will read it.' },
+    { from: 'RTE', note: 'stores the value',
+      text: 'The RTE keeps the newest value. A receiver on another ECU would get it through COM instead.' },
+    { from: 'RTE', to: 'BodyControl', call: 'RTE_E_OK', ret: true,
+      text: 'Rte_Write returns at once. Nothing comes back from the receivers.' },
+    { ctx: 'InteriorLight runnable (task B), DataReceivedEvent', from: 'RTE', to: 'InteriorLight', call: 'InteriorLight_OnDoor()',
+      text: 'The description of InteriorLight says: start this runnable when new data arrives. The RTE does so in the receiver\'s task.' },
+    { from: 'InteriorLight', to: 'RTE', call: 'Rte_Read_DoorStatus_open(&isOpen)',
+      text: 'The receiver reads the value through its own required port, which may well have the same name as the sender\'s.' },
+    { from: 'RTE', to: 'InteriorLight', call: 'RTE_E_OK, isOpen = TRUE', ret: true,
+      text: 'The receiver now has the value. A second receiver could read the same value at any time.' }
+  ]) },
+  { lanes: ['BodyControl', 'RTE', 'ComM'], steps: pad([
+    { ctx: 'BodyControl runnable (task)', from: 'BodyControl', to: 'RTE', call: 'Rte_Call_ComfortRequest_RequestComMode(FULL)',
+      text: 'The client calls the operation RequestComMode through its required port.' },
+    { from: 'RTE', to: 'ComM', call: 'ComM_RequestComMode(UserComfort, FULL)',
+      text: 'The server is ComM. The RTE can call it directly, as a plain function call in the client\'s task. Lesson 6 explains where UserComfort comes from.' },
+    { from: 'ComM', to: 'RTE', call: 'E_OK', ret: true,
+      text: 'ComM stores the request and returns. Its main function does the work later (lesson 7).' },
+    { from: 'RTE', to: 'BodyControl', call: 'E_OK', ret: true,
+      text: 'Rte_Call returns with the server\'s result. With a synchronous call, the client always has the answer when the call returns.' }
+  ]) },
+  { lanes: ['BodyControl', 'RTE', 'Logger'], steps: pad([
+    { ctx: 'BodyControl runnable (task A)', from: 'BodyControl', to: 'RTE', call: 'Rte_Call_Store_Save(data)',
+      text: 'The client starts the operation Save of the SWC Logger, which takes a while (it writes to memory).' },
+    { from: 'RTE', to: 'BodyControl', call: 'RTE_E_OK', ret: true,
+      text: 'Rte_Call returns at once: the call was started, not finished. The client goes on with other work.' },
+    { ctx: 'Logger runnable (task B), OperationInvokedEvent', from: 'RTE', to: 'Logger', call: 'Logger_Save(data)',
+      text: 'The RTE starts the server runnable in the server\'s task.' },
+    { from: 'Logger', to: 'RTE', call: 'E_OK', ret: true,
+      text: 'The server finishes; the RTE keeps the result for the client.' },
+    { ctx: 'BodyControl runnable (task A), later', from: 'BodyControl', to: 'RTE', call: 'Rte_Result_Store_Save()',
+      text: 'The client collects the result, either when it asks, or in a runnable that the RTE starts when the result arrives (AsynchronousServerCallReturnsEvent).' },
+    { from: 'RTE', to: 'BodyControl', call: 'E_OK', ret: true,
+      text: 'Now the client has the answer. Until then Rte_Result would have said that there is no result yet.' }
+  ]) },
+  { lanes: ['ComM', 'RTE', 'BodyControl'], steps: pad([
+    { ctx: 'ComM: mode indication', from: 'ComM', to: 'RTE', call: 'switch UM_UserComfort to COMM_FULL_COMMUNICATION',
+      text: 'ComM is the mode manager of the mode of UserComfort. Its channels have reached full communication, so it switches the mode on its provided port UM_UserComfort.' },
+    { from: 'RTE', note: 'mode of UserComfort: transition',
+      text: 'The RTE carries out the switch. While it does, Rte_Mode returns RTE_TRANSITION_ComMMode.' },
+    { ctx: 'BodyControl runnable, SwcModeSwitchEvent (on entry)', from: 'RTE', to: 'BodyControl', call: 'BodyControl_OnComfortFull()',
+      text: 'BodyControl\'s description says: start this runnable on entering COMM_FULL_COMMUNICATION. The SWC did not have to ask.' },
+    { from: 'BodyControl', to: 'RTE', call: 'Rte_Mode_ComfortMode_currentMode()',
+      text: 'Any runnable of BodyControl can also ask for the mode through its mode switch port ComfortMode.' },
+    { from: 'RTE', to: 'BodyControl', call: 'RTE_MODE_ComMMode_COMM_FULL_COMMUNICATION', ret: true,
+      text: 'The answer is the new mode. Every other mode user connected to UM_UserComfort sees the same mode.' }
+  ]) }
+];
+const seq = Sequence.create(document.getElementById('seq'), stories[0]);
+document.querySelectorAll('#kinds-panel .kinds button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#kinds-panel .kinds button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  seq.set(stories[Number(b.dataset.k)]);
+}));
+
+Quiz.mount(document.getElementById('quiz'), [
+  {
+    prompt: 'Which kind of interface gives the caller an answer?',
+    options: ['Client-server', 'Sender-receiver', 'Mode switch'],
+    answer: 0,
+    why: 'Only a client-server operation returns a result and OUT arguments. A sender does not hear from its receivers, and mode users only follow the mode.'
+  },
+  {
+    prompt: 'How many mode managers may switch one mode?',
+    options: ['Exactly one', 'One per mode user', 'Any number of them'],
+    answer: 0,
+    why: 'A mode has a single mode manager; for ComM users that is ComM, for the ECU mode it is EcuM.'
+  },
+  {
+    prompt: 'What does Rte_Call return in an asynchronous call?',
+    options: ['Only whether the call was started', 'The result of the server operation', 'The current mode of the server'],
+    answer: 0,
+    why: 'The asynchronous Rte_Call only starts the operation; the client collects the result later with Rte_Result.'
+  }
+]);
+</script>
+<footer class="learn-notice">Unofficial course, written with AI and not fully reviewed yet: it can contain mistakes. No warranty. <a href="../../../about.html">About</a></footer>
+</body>
+</html>

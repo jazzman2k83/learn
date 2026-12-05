@@ -36,12 +36,12 @@
 
 <h2>The NM message on the bus</h2>
 <p>CanNm leaves <span class="term">Bus-Sleep Mode</span> (the CanNm mode in which the bus sleeps) and enters <span class="term">Network Mode</span> (the mode in which the network is awake) in its <span class="term">Repeat Message State</span> (the first state of Network Mode, in which the node makes itself seen by sending NM PDUs). From then on it sends an <span class="term">NM PDU</span> (the NM message an ECU sends while it needs the bus) cyclically. ComM has also put the bit of PNC 16 into the <span class="term">IRA</span> (internal request array: one bit per PNC that this ECU requests itself) of <code>BodyCan</code> with <code>Nm_UpdateIRA</code>, so the NM PDUs carry the Comfort request to the Door ECU.</p>
-<p>The same happens on Ethernet, because PNC Comfort also uses <code>Eth</code>: in <code>ComM_MainFunction_Eth</code> ComM requests the mode from <span class="term">EthSM</span> and the network through NmIf from <span class="term">UdpNm</span>. Lessons 23 and 24 follow that path.</p>
+<p>The same happens on Ethernet, because PNC Comfort also uses <code>Eth</code>: in <code>ComM_MainFunction_Eth</code> ComM requests the mode from <span class="term">EthSM</span> and the network through NmIf from <span class="term">UdpNm</span>. Lessons 26 and 27 follow that path.</p>
 
 <div class="older">
-<p>Up to R20-11 (and in 4.4.0) ComM did not pass PNC requests with <code>Nm_UpdateIRA</code>. It wrote them into a COM signal that was packed into the NM PDU, and read the received PNC requests from COM signals as well (lesson 53). The path through NmIf came as draft in R21-11 and replaced the COM path in R22-11.</p>
+<p>Up to R20-11 (and in 4.4.0) ComM did not pass PNC requests with <code>Nm_UpdateIRA</code>. It wrote them into a COM signal that was packed into the NM PDU, and read the received PNC requests from COM signals as well (lesson 57). The path through NmIf came as draft in R21-11 and replaced the COM path in R22-11.</p>
 <p>In 4.4.0 and R20-11 CanNm sends its NM PDU by calling <code>CanIf_Transmit</code> directly; R25-11 places the L-SDU Router between them (<code>LSduR_CanNmTransmit</code>, marked draft).</p>
-<p>Up to R24-11 the mode indication that CanSM calls in ComM is <code>ComM_BusSM_ModeIndication</code>, one name for every bus state manager. R25-11 ComM names it <code>ComM_CanSM_ModeIndication</code> on CAN; the R25-11 CanSM text still uses the old name (lesson 21).</p>
+<p>Up to R24-11 the mode indication that CanSM calls in ComM is <code>ComM_BusSM_ModeIndication</code>, one name for every bus state manager. R25-11 ComM names it <code>ComM_CanSM_ModeIndication</code> on CAN; the R25-11 CanSM text still uses the old name (lesson 24).</p>
 </div>
 
 <div class="note">
@@ -80,10 +80,10 @@ Sequence.create(document.getElementById('seq'), {
   lanes: ['SWC', 'RTE', 'ComM', 'BswM', 'COM', 'NmIf', 'CanNm', 'CanSM', 'CanIf', 'Can/CanTrcv'],
   focus: ['ComM', 'CanSM', 'CanNm'],
   steps: pad([
-    { ctx: 'BodyControl runnable (task)', from: 'SWC', to: 'RTE', call: 'Rte_Call_<port>_RequestComMode(COMM_FULL_COMMUNICATION)',
-      text: 'The SWC <code>BodyControl</code> calls the client-server port connected to ComM\'s port <code>UR_UserComfort</code>. It names no user and no bus.' },
+    { ctx: 'BodyControl runnable (task)', from: 'SWC', to: 'RTE', call: 'Rte_Call_ComfortRequest_RequestComMode(COMM_FULL_COMMUNICATION)',
+      text: 'The SWC <code>BodyControl</code> calls its required port <code>ComfortRequest</code>, which is connected to ComM\'s port <code>UR_UserComfort</code> (lesson 6). It names no user and no bus.' },
     { from: 'RTE', to: 'ComM', call: 'ComM_RequestComMode(UserComfort, COMM_FULL_COMMUNICATION)',
-      text: 'The RTE adds the user handle of <code>UserComfort</code> (a port-defined argument of that port) and calls ComM.' },
+      text: 'The RTE adds the user handle of <code>UserComfort</code>, the port-defined argument value of that port, and calls ComM.' },
     { from: 'ComM', note: 'stores the request of UserComfort',
       text: 'ComM only stores the request. PNC state changes caused by a user request happen in the ComM main function only.' },
     { from: 'ComM', to: 'SWC', call: 'E_OK', ret: true,

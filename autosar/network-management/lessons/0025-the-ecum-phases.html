@@ -48,10 +48,10 @@
 <figcaption><b>Figure 1.</b> Pink phases are EcuM's own sequences; the olive UP phase is where BswM runs the ECU. Every way out of UP starts with the same call from BswM; the selected target decides where it leads.</figcaption>
 </figure>
 <div class="cards">
-  <div class="card m-ecum"><p class="tag">reset to mode management</p><h3>STARTUP</h3><p>The <span class="term">STARTUP phase</span> runs from reset until the OS, the BSW Scheduler and BswM run (lesson 26). It holds only the minimum needed to start mode management.</p></div>
+  <div class="card m-ecum"><p class="tag">reset to mode management</p><h3>STARTUP</h3><p>The <span class="term">STARTUP phase</span> runs from reset until the OS, the BSW Scheduler and BswM run (lesson 29). It holds only the minimum needed to start mode management.</p></div>
   <div class="card m-bswm"><p class="tag">the long middle</p><h3>UP</h3><p>The <span class="term">UP phase</span> is the phase in which the ECU runs. BswM's action lists initialize the rest of the BSW, start the RTE and with it the SWCs, and later stop them again. EcuM stays passive but handles wakeup sources and the alarm clock.</p></div>
   <div class="card m-ecum"><p class="tag">mode management off</p><h3>SHUTDOWN</h3><p>The <span class="term">SHUTDOWN phase</span> is the reverse of STARTUP: it shuts down the remaining BSW and the OS and ends in the selected <span class="term">shutdown target</span> (where the ECU goes when it shuts down: off, reset or sleep), here OFF or RESET.</p></div>
-  <div class="card m-ecum"><p class="tag">saving energy</p><h3>SLEEP</h3><p>In the <span class="term">SLEEP phase</span> the ECU waits for a wakeup with power still on, either halted or polling (lesson 30). A wakeup leads through the WakeupRestart sequence back to UP.</p></div>
+  <div class="card m-ecum"><p class="tag">saving energy</p><h3>SLEEP</h3><p>In the <span class="term">SLEEP phase</span> the ECU waits for a wakeup with power still on, either halted or polling (lesson 33). A wakeup leads through the WakeupRestart sequence back to UP.</p></div>
   <div class="card m-drv"><p class="tag">no power</p><h3>OFF</h3><p>In the <span class="term">OFF phase</span> the ECU is powered down. It must be startable again, for example by a reset; it can be woken only by wakeup sources with their own power control.</p></div>
 </div>
 
@@ -62,16 +62,16 @@
 <thead><tr><th>Question</th><th>Decides</th><th>Executes</th></tr></thead>
 <tbody>
 <tr><td>When does the BSW beyond the first drivers start?</td><td>BswM (action lists in UP)</td><td>the modules' init functions, partly through an EcuM init list</td></tr>
-<tr><td>Is anyone still asking to run?</td><td>BswM (from EcuM's report of the RUN requests, lesson 28)</td><td>—</td></tr>
+<tr><td>Is anyone still asking to run?</td><td>BswM (from EcuM's report of the RUN requests, lesson 31)</td><td>—</td></tr>
 <tr><td>Off, reset or sleep?</td><td>BswM selects the shutdown target</td><td>EcuM stores it</td></tr>
 <tr><td>Go now</td><td>BswM calls <code class="term">EcuM_GoDownHaltPoll</code> (the EcuM function that carries out the selected shutdown target)</td><td>EcuM runs SHUTDOWN or SLEEP</td></tr>
-<tr><td>Was that wakeup real?</td><td>EcuM validates it (lesson 34)</td><td>EcuM reports the wakeup source state to BswM</td></tr>
+<tr><td>Was that wakeup real?</td><td>EcuM validates it (lesson 37)</td><td>EcuM reports the wakeup source state to BswM</td></tr>
 </tbody>
 </table>
 </div>
 <p>On the example ECU this means: whether the body gateway may sleep once <code>BodyCan</code>, <code>ChassisCan</code> and <code>Eth</code> are all in <span class="term">COMM_NO_COMMUNICATION</span> is a rule in BswM, not a decision inside EcuM. EcuM only does what the rule's action list calls.</p>
 <div class="older">
-<p>4.4.0 and R20-11 have the same five phases and the same split between BswM and EcuM. In <span class="term">EcuM Fixed</span> (the older EcuM variant with its own fixed state machine, 4.3.1 and older) EcuM went through its own states such as STARTUP, RUN, SHUTDOWN, SLEEP and WAKEUP; lessons 51 and 52 compare the two.</p>
+<p>4.4.0 and R20-11 have the same five phases and the same split between BswM and EcuM. In <span class="term">EcuM Fixed</span> (the older EcuM variant with its own fixed state machine, 4.3.1 and older) EcuM went through its own states such as STARTUP, RUN, SHUTDOWN, SLEEP and WAKEUP; lessons 55 and 56 compare the two.</p>
 </div>
 
 <div class="note">

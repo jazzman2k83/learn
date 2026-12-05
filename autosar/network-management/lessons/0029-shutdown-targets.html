@@ -24,7 +24,7 @@
 <div class="cards">
   <div class="card m-ecum"><p class="tag">ECUM_SHUTDOWN_TARGET_OFF</p><h3>OFF</h3><p>The ECU switches its own power off. Not every hardware design can do that. Only wakeup sources with integrated power control can wake an ECU that is off.</p></div>
   <div class="card m-ecum"><p class="tag">ECUM_SHUTDOWN_TARGET_RESET</p><h3>RESET</h3><p>The ECU restarts. A <span class="term">reset mode</span> (one configured way to reset) says how: at least <code>ECUM_RESET_MCU</code> (through <code>Mcu_PerformReset</code>), <code>ECUM_RESET_WDG</code> (through <code>WdgM_PerformReset</code>) and <code>ECUM_RESET_IO</code> (by toggling an I/O line).</p></div>
-  <div class="card m-ecum"><p class="tag">ECUM_SHUTDOWN_TARGET_SLEEP</p><h3>SLEEP</h3><p>The ECU stays powered and waits for a <span class="term">wakeup</span>. A <span class="term">sleep mode</span> (a configured low-power mode of the microcontroller, lesson 30) says which one.</p></div>
+  <div class="card m-ecum"><p class="tag">ECUM_SHUTDOWN_TARGET_SLEEP</p><h3>SLEEP</h3><p>The ECU stays powered and waits for a <span class="term">wakeup</span>. A <span class="term">sleep mode</span> (a configured low-power mode of the microcontroller, lesson 33) says which one.</p></div>
 </div>
 <p>After a reset the shutdown target is the default from the configuration. Before BswM sends the ECU to sleep it must make sure that a SLEEP target has been selected.</p>
 
@@ -106,7 +106,7 @@
       { from: 'BswM', to: 'EcuM', call: 'EcuM_GoDownHaltPoll(user)', text: 'BswM, a user allowed by configuration, starts going down.' }
     ];
     if (t === 'SLEEP') {
-      s.push({ from: 'EcuM', note: 'GoSleep, then Halt or Poll (lesson 30)', text: 'With SLEEP, EcuM does not shut down the OS. It runs the GoSleep sequence and then halts or polls until a wakeup.' });
+      s.push({ from: 'EcuM', note: 'GoSleep, then Halt or Poll (lesson 33)', text: 'With SLEEP, EcuM does not shut down the OS. It runs the GoSleep sequence and then halts or polls until a wakeup.' });
       s.push({ from: 'EcuM', to: 'BswM', call: 'E_OK', ret: true, text: 'After the wakeup the call returns E_OK: the ECU has left the sleep again, and BswM continues.' });
       return s;
     }

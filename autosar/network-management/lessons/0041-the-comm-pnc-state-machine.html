@@ -31,7 +31,7 @@ table.pnct td:first-child code { overflow-wrap: normal; white-space: nowrap; }
 <h1>The ComM PNC state machine</h1>
 <p class="lede">For every <span class="term">PNC</span>, ComM keeps a small state machine of its own: is the PNC needed here, needed only by other ECUs, about to go, or off? Its state decides whether ComM requests the PNC's channels.</p>
 
-<p>Lesson 40 showed how PNC requests travel in the NM PDU. This lesson follows one PNC, Comfort, through the states of ComM on the gateway, and shows what each state does to the channel.</p>
+<p>Lesson 43 showed how PNC requests travel in the NM PDU. This lesson follows one PNC, Comfort, through the states of ComM on the gateway, and shows what each state does to the channel.</p>
 
 <h2>One state machine per PNC</h2>
 <p>ComM runs one <span class="term">PNC state machine</span> (the ComM state machine of one PNC: whether it is requested here, kept awake by others, preparing to sleep, or off) per PNC, no matter on how many channels the PNC lives. It has two main states:</p>
@@ -48,10 +48,10 @@ table.pnct td:first-child code { overflow-wrap: normal; white-space: nowrap; }
 <p>Three kinds of trigger move the state machine:</p>
 <div class="cards">
   <div class="card m-app"><p class="tag">inside the ECU</p><h3>ComM users</h3><p>A user mapped to the PNC calls <code class="term">ComM_RequestComMode</code> with full or no communication. In the example, <code>UserComfort</code> is mapped to Comfort.</p></div>
-  <div class="card m-nm"><p class="tag">from the buses</p><h3>EIRA bits</h3><p>NmIf calls <code class="term">ComM_Nm_UpdateEIRA</code> whenever a bit of the <span class="term">EIRA</span> (one bit per PNC: 1 while any ECU, this one included, requests the PNC; lesson 42) changes.</p></div>
+  <div class="card m-nm"><p class="tag">from the buses</p><h3>EIRA bits</h3><p>NmIf calls <code class="term">ComM_Nm_UpdateEIRA</code> whenever a bit of the <span class="term">EIRA</span> (one bit per PNC: 1 while any ECU, this one included, requests the PNC; lesson 45) changes.</p></div>
   <div class="card m-comm"><p class="tag">inside ComM</p><h3>A timer</h3><p>The <span class="term">PNC prepare sleep timer</span> (the time a PNC stays in COMM_PNC_PREPARE_SLEEP before it is switched off) runs in the last sub-state.</p></div>
 </div>
-<p>On a <span class="term">PNC gateway</span> (an ECU that forwards PNC requests between channels, lesson 44) a fourth trigger joins in: the <span class="term">ERA</span> (the external requests per channel, one bit per PNC; lesson 42), reported with <code class="term">ComM_Nm_UpdateERA</code>. This lesson leaves the gateway role out. A wakeup can also start a PNC: with <code class="term">ComM_EcuM_PNCWakeUpIndication</code> (EcuM reports a wakeup that belongs to one PNC), or with <code class="term">ComM_EcuM_WakeUpIndication</code> when ComM is configured for a synchronous wakeup, the PNC goes from no communication straight to COMM_PNC_PREPARE_SLEEP. The prepare sleep timer then gives the other ECUs time to send their requests.</p>
+<p>On a <span class="term">PNC gateway</span> (an ECU that forwards PNC requests between channels, lesson 47) a fourth trigger joins in: the <span class="term">ERA</span> (the external requests per channel, one bit per PNC; lesson 45), reported with <code class="term">ComM_Nm_UpdateERA</code>. This lesson leaves the gateway role out. A wakeup can also start a PNC: with <code class="term">ComM_EcuM_PNCWakeUpIndication</code> (EcuM reports a wakeup that belongs to one PNC), or with <code class="term">ComM_EcuM_WakeUpIndication</code> when ComM is configured for a synchronous wakeup, the PNC goes from no communication straight to COMM_PNC_PREPARE_SLEEP. The prepare sleep timer then gives the other ECUs time to send their requests.</p>
 
 <figure class="fig wide" id="pncfig">
 <div class="scroll">
@@ -115,12 +115,12 @@ table.pnct td:first-child code { overflow-wrap: normal; white-space: nowrap; }
 <ol>
 <li>When a PNC enters or leaves COMM_PNC_REQUESTED, ComM sets or clears its bit in the <span class="term">IRA</span> (Internal Request Array: the PNC bits this ECU requests on one channel) and passes the IRA of each affected channel with <code class="term">Nm_UpdateIRA</code>.</li>
 <li>CanNm or UdpNm fetches the internal requests from NmIf every time it sends an NM PDU and copies them into the PNC bit vector.</li>
-<li>NmIf combines the received PNC bits of all channels with the ones this ECU sends. When a bit of the result changes, it calls <code class="term">ComM_Nm_UpdateEIRA</code>. A bit drops back to 0 only when the request has not been repeated for the <span class="term">PNC reset timer</span> (the time after which a PNC request that no NM PDU has repeated counts as gone; lesson 42).</li>
+<li>NmIf combines the received PNC bits of all channels with the ones this ECU sends. When a bit of the result changes, it calls <code class="term">ComM_Nm_UpdateEIRA</code>. A bit drops back to 0 only when the request has not been repeated for the <span class="term">PNC reset timer</span> (the time after which a PNC request that no NM PDU has repeated counts as gone; lesson 45).</li>
 </ol>
 <p>This is why COMM_PNC_READY_SLEEP follows COMM_PNC_REQUESTED even when no other ECU wants the PNC: this ECU's own last NM PDUs still carry the bit, and the EIRA bit stays 1 until the reset time has passed.</p>
 
 <div class="older">
-<p>The state machine itself is the same in 4.4.0 and R20-11. The way the bits travel differs: up to R20-11 the bus NMs computed EIRA and ERA, and ComM read them and sent its own requests through COM signals; NmIf took no part. R21-11 added the NmIf path described here and R22-11 removed the COM path. Lesson 53 shows the older way.</p>
+<p>The state machine itself is the same in 4.4.0 and R20-11. The way the bits travel differs: up to R20-11 the bus NMs computed EIRA and ERA, and ComM read them and sent its own requests through COM signals; NmIf took no part. R21-11 added the NmIf path described here and R22-11 removed the COM path. Lesson 57 shows the older way.</p>
 </div>
 
 <div class="note">

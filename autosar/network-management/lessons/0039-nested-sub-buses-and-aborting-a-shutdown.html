@@ -24,15 +24,15 @@
 <p class="lede">Gateways can be chained: a gateway below another one must wait for the signal from above before it starts its <span class="term">coordinated shutdown</span>. And a shutdown that has started can still be called off when somebody needs a bus again.</p>
 
 <div class="warn">
-<p><strong>A different configuration of the gateway.</strong> As in lessons 37 and 38, the gateways here use the NM coordinator <em>without</em> partial networking in NmIf (a project without PNCs, or an older release). In R25-11 an NmIf supports either the NM coordinator or partial networking, not both.</p>
+<p><strong>A different configuration of the gateway.</strong> As in lessons 40 and 41, the gateways here use the NM coordinator <em>without</em> partial networking in NmIf (a project without PNCs, or an older release). In R25-11 an NmIf supports either the NM coordinator or partial networking, not both.</p>
 </div>
 
-<p>Lessons 37 and 38 showed one <span class="term">NM coordinator</span> on its own. This lesson adds coordinators in a chain, the three levels of synchronization the specification describes, and what happens when a shutdown is aborted or a bus wakes up.</p>
+<p>Lessons 40 and 41 showed one <span class="term">NM coordinator</span> on its own. This lesson adds coordinators in a chain, the three levels of synchronization the specification describes, and what happens when a shutdown is aborted or a bus wakes up.</p>
 
 <h2>A chain of coordinators</h2>
 <p>A bus that is reached through a second gateway is a <span class="term">nested sub-bus</span> (a bus behind a gateway that is itself on a bus coordinated by another gateway). Its gateway runs a coordinator too. If both coordinators decided on their own, they could keep the shared bus awake for each other: each still sends <span class="term">NM PDU</span>s, so each sees the other as "not ready to sleep". The specification solves this with a hierarchy, set up per channel of each coordinator:</p>
 <ul>
-<li>An <span class="term">actively coordinated channel</span> (a channel on which this coordinator leads: it keeps the bus awake and shuts it down with its own timers) is one on which the coordinator behaves as in lessons 37 and 38.</li>
+<li>An <span class="term">actively coordinated channel</span> (a channel on which this coordinator leads: it keeps the bus awake and shuts it down with its own timers) is one on which the coordinator behaves as in lessons 40 and 41.</li>
 <li>A <span class="term">passively coordinated channel</span> (a channel on which a coordinator higher up leads, and this coordinator follows) is the one towards the higher coordinator. There, the lower coordinator sends NM PDUs only while it has a network request of its own or while one of its actively coordinated buses is not ready to sleep. So when it is ready, it falls silent, and the higher coordinator can see that.</li>
 </ul>
 <p>The top coordinator of a cluster has only actively coordinated channels. The chain needs coordinator synchronization support to be configured in NmIf and in the bus NMs.</p>
@@ -84,7 +84,7 @@
 </tbody>
 </table>
 </div>
-<p>The example gateway has only CAN and Ethernet. CanNm gives no synchronization points, because a CAN bus can be released at any moment, and the gateway has no synchronizing network. Without one, the coordinator starts its timers as soon as the shutdown conditions are met. With a global coordinator time as in lesson 38, the gateway gets the result of use case 3: all buses sleep together.</p>
+<p>The example gateway has only CAN and Ethernet. CanNm gives no synchronization points, because a CAN bus can be released at any moment, and the gateway has no synchronizing network. Without one, the coordinator starts its timers as soon as the shutdown conditions are met. With a global coordinator time as in lesson 41, the gateway gets the result of use case 3: all buses sleep together.</p>
 
 <h2>Aborting a coordinated shutdown</h2>
 <p>Between the start of the shutdown and the last bus falling asleep, a few seconds pass. If somebody needs a bus again during that time, the coordinator aborts the shutdown. Four events do that, on any bus of the cluster:</p>
@@ -114,7 +114,7 @@
 <p>Whether the other buses of the cluster come up as well is a ComM configuration: ComM can start every bus of the cluster when one of them reports a network start. The specification recommends that for coordinated buses, but it is not required.</p>
 
 <div class="older">
-<p>In 4.4.0 and R20-11 the chain of coordinators, the Sleep Ready bit, the three use cases and the abort rules are the same as in R25-11. The only change is the one noted in lesson 38: until R24-11 the shutdown timers are started for every awake channel of the cluster, since R25-11 for every awake, actively coordinated channel.</p>
+<p>In 4.4.0 and R20-11 the chain of coordinators, the Sleep Ready bit, the three use cases and the abort rules are the same as in R25-11. The only change is the one noted in lesson 41: until R24-11 the shutdown timers are started for every awake channel of the cluster, since R25-11 for every awake, actively coordinated channel.</p>
 </div>
 
 <div class="note">

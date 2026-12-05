@@ -52,7 +52,7 @@
 </table>
 </div>
 <p>Dcm waits for <code>Dcm_ComM_FullComModeEntered</code> before it sends a response, but no longer than the response time it owes the tester.</p>
-<p>Active diagnostics also has priority over <span class="term">communication inhibition</span> (ComM functions that stop requests from waking or keeping a channel; lesson 11): while a diagnostic session is active, inhibition is suspended, so that the ECU cannot fall asleep under the tester.</p>
+<p>Active diagnostics also has priority over <span class="term">communication inhibition</span> (ComM functions that stop requests from waking or keeping a channel; lesson 14): while a diagnostic session is active, inhibition is suspended, so that the ECU cannot fall asleep under the tester.</p>
 
 <h2>Try it</h2>
 <p>A tester talks to the body gateway on <code>BodyCan</code>. No ComM user needs the channel: it is in <code>COMM_FULL_COM_READY_SLEEP</code>. Pick a case and step through it.</p>

@@ -20,8 +20,8 @@
 <p>This flow joins the wakeup chain of Part 6 to the partial networking of Part 8. Every call, its caller and its order are taken from the R25-11 specifications; where they leave a choice to the integrator, the step says so.</p>
 
 <h2>The starting point</h2>
-<p>The gateway is in the <span class="term">SLEEP phase</span> with a <span class="term">HALT</span> <span class="term">sleep mode</span> (<a href="0030-sleep-halt-and-poll.html">lesson 30</a>). All three buses are in <span class="term">Bus-Sleep Mode</span>; no ComM user requests anything. The transceiver of body CAN waits in its low-power mode with <span class="term">selective wakeup</span> armed: it wakes the ECU only on a <span class="term">wakeup frame</span> that requests one of the gateway's PNCs (<a href="0043-selective-wakeup-in-the-transceiver.html">lesson 43</a>). The driver unlocks the car, and the Door ECU requests PNC Comfort.</p>
-<p>The example assumes two settings: synchronous wakeup is not configured in ComM (only the woken channel starts), and body CAN is an <span class="term">active PNC gateway</span> channel of the gateway (<a href="0044-the-pnc-gateway.html">lesson 44</a>).</p>
+<p>The gateway is in the <span class="term">SLEEP phase</span> with a <span class="term">HALT</span> <span class="term">sleep mode</span> (<a href="0030-sleep-halt-and-poll.html">lesson 33</a>). All three buses are in <span class="term">Bus-Sleep Mode</span>; no ComM user requests anything. The transceiver of body CAN waits in its low-power mode with <span class="term">selective wakeup</span> armed: it wakes the ECU only on a <span class="term">wakeup frame</span> that requests one of the gateway's PNCs (<a href="0043-selective-wakeup-in-the-transceiver.html">lesson 46</a>). The driver unlocks the car, and the Door ECU requests PNC Comfort.</p>
+<p>The example assumes two settings: synchronous wakeup is not configured in ComM (only the woken channel starts), and body CAN is an <span class="term">active PNC gateway</span> channel of the gateway (<a href="0044-the-pnc-gateway.html">lesson 47</a>).</p>
 
 <h2>Try it</h2>
 <p>Step through the night's end. The bands show the context: the wakeup interrupt, the WakeupRestart sequence, the main functions of EcuM, BswM, ComM, CanSM and CanNm, and the CAN driver's reception callback. The lanes of EcuM, ComM and NmIf are drawn highlighted.</p>
@@ -29,11 +29,11 @@
 
 <h2>The five phases</h2>
 <div class="cards">
-  <div class="card m-drv"><p class="tag">wakeup · lessons 30, 33</p><h3>The interrupt</h3><p>The transceiver raises a wakeup interrupt. In the ISR <code>EcuM_CheckWakeup</code> lets the integrator's hook ask CanIf and CanTrcv, and CanTrcv reports <code class="term">EcuM_SetWakeupEvent</code>. The <span class="term">wakeup event</span> is <span class="term">pending</span>.</p></div>
-  <div class="card m-ecum"><p class="tag">validation · lessons 34, 35</p><h3>Is it real?</h3><p>After the WakeupRestart sequence, <code>EcuM_MainFunction</code> starts the wakeup source with <code class="term">CanSM_StartWakeupSource</code> and asks <code class="term">EcuM_CheckValidation</code> until a CAN message has arrived. <code class="term">CanIf_CheckValidation</code> then calls <code class="term">EcuM_ValidateWakeupEvent</code>.</p></div>
-  <div class="card m-comm"><p class="tag">passive start · lesson 36</p><h3>ComM starts the channel</h3><p><code class="term">ComM_EcuM_WakeUpIndication</code> marks <code>BodyCan</code> as requested; once BswM allows communication, ComM starts CanSM and calls <code class="term">Nm_PassiveStartUp</code>. No local user needs the channel, so it goes on to <code class="term">COMM_FULL_COM_READY_SLEEP</code>.</p></div>
-  <div class="card m-nm"><p class="tag">NmIf · lessons 19, 42</p><h3>Passive start and the PNC bits</h3><p>NmIf passes the passive startup on to <code>CanNm_PassiveStartUp</code>; CanNm enters the <span class="term">Repeat Message State</span>. The Door ECU's NM PDUs fill <span class="term">ERA</span> and <span class="term">EIRA</span>.</p></div>
-  <div class="card m-comm"><p class="tag">PNC gateway · lesson 44</p><h3>The request goes on</h3><p>The ERA bit puts PNC Comfort into <code class="term">COMM_PNC_REQUESTED</code>. ComM sets the bit in its own <span class="term">IRA</span>, requests full communication on <code>BodyCan</code> and <code>Eth</code>, and Ethernet wakes for the Head unit.</p></div>
+  <div class="card m-drv"><p class="tag">wakeup · lessons 33, 36</p><h3>The interrupt</h3><p>The transceiver raises a wakeup interrupt. In the ISR <code>EcuM_CheckWakeup</code> lets the integrator's hook ask CanIf and CanTrcv, and CanTrcv reports <code class="term">EcuM_SetWakeupEvent</code>. The <span class="term">wakeup event</span> is <span class="term">pending</span>.</p></div>
+  <div class="card m-ecum"><p class="tag">validation · lessons 37, 38</p><h3>Is it real?</h3><p>After the WakeupRestart sequence, <code>EcuM_MainFunction</code> starts the wakeup source with <code class="term">CanSM_StartWakeupSource</code> and asks <code class="term">EcuM_CheckValidation</code> until a CAN message has arrived. <code class="term">CanIf_CheckValidation</code> then calls <code class="term">EcuM_ValidateWakeupEvent</code>.</p></div>
+  <div class="card m-comm"><p class="tag">passive start · lesson 39</p><h3>ComM starts the channel</h3><p><code class="term">ComM_EcuM_WakeUpIndication</code> marks <code>BodyCan</code> as requested; once BswM allows communication, ComM starts CanSM and calls <code class="term">Nm_PassiveStartUp</code>. No local user needs the channel, so it goes on to <code class="term">COMM_FULL_COM_READY_SLEEP</code>.</p></div>
+  <div class="card m-nm"><p class="tag">NmIf · lessons 22, 45</p><h3>Passive start and the PNC bits</h3><p>NmIf passes the passive startup on to <code>CanNm_PassiveStartUp</code>; CanNm enters the <span class="term">Repeat Message State</span>. The Door ECU's NM PDUs fill <span class="term">ERA</span> and <span class="term">EIRA</span>.</p></div>
+  <div class="card m-comm"><p class="tag">PNC gateway · lesson 47</p><h3>The request goes on</h3><p>The ERA bit puts PNC Comfort into <code class="term">COMM_PNC_REQUESTED</code>. ComM sets the bit in its own <span class="term">IRA</span>, requests full communication on <code>BodyCan</code> and <code>Eth</code>, and Ethernet wakes for the Head unit.</p></div>
 </div>
 
 <h2>Not just "ready sleep until someone asks"</h2>
@@ -42,7 +42,7 @@
 <li>The <span class="term">PNC gateway</span>. With the gateway function on, a PNC bit in the ERA of a gateway channel is enough to put the PNC into <code class="term">COMM_PNC_REQUESTED</code>. Without it, the EIRA bit would only bring PNC Comfort to <code class="term">COMM_PNC_READY_SLEEP</code>, and the channel would stay in <code class="term">COMM_FULL_COM_READY_SLEEP</code> until <code>UserComfort</code> or <code>UserLighting</code> asked for it. With the PNC request, ComM requests the network with <code class="term">Nm_NetworkRequest</code>, and CanNm goes on to the <span class="term">Normal Operation State</span> instead.</li>
 </ul>
 <div class="warn">
-<p><strong>Variant: gateway as NM coordinator (no partial networking in NmIf).</strong> A gateway configured as an NM coordinator, as in lessons 37 to 39, starts differently. For a channel of an <span class="term">NM coordination cluster</span> NmIf treats <code>Nm_PassiveStartUp</code> as if ComM had called <code>Nm_NetworkRequest</code> and calls <code class="term">CanNm_NetworkRequest</code>; the coordinator counts the bus as requested. CanNm then goes from the Repeat Message State to the Normal Operation State and the gateway keeps sending NM PDUs until the <span class="term">coordinated shutdown</span> (<a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 38</a>), even after ComM has released the channel. In R25-11 such a gateway has no partial networking in NmIf, so the PNC part of this flow does not apply to it.</p>
+<p><strong>Variant: gateway as NM coordinator (no partial networking in NmIf).</strong> A gateway configured as an NM coordinator, as in lessons 40 to 42, starts differently. For a channel of an <span class="term">NM coordination cluster</span> NmIf treats <code>Nm_PassiveStartUp</code> as if ComM had called <code>Nm_NetworkRequest</code> and calls <code class="term">CanNm_NetworkRequest</code>; the coordinator counts the bus as requested. CanNm then goes from the Repeat Message State to the Normal Operation State and the gateway keeps sending NM PDUs until the <span class="term">coordinated shutdown</span> (<a href="0038-coordinated-shutdown-and-shutdown-timers.html">lesson 41</a>), even after ComM has released the channel. In R25-11 such a gateway has no partial networking in NmIf, so the PNC part of this flow does not apply to it.</p>
 </div>
 <p>Within one main function ComM handles the inputs in a fixed order: requests of users mapped to PNCs, requests of users mapped to the channel, then ERA, then EIRA. So when both bits arrive together, the ERA bit decides, and the PNC goes straight to COMM_PNC_REQUESTED.</p>
 
@@ -54,7 +54,7 @@
 </ul>
 
 <div class="older">
-<p>The wakeup and validation chain is the same in 4.4.0 and R20-11, with one difference in the ISR: there <code>EcuM_CheckWakeup</code> was itself the integrator's callout; from R21-11 it is an EcuM function that calls the callout <code>EcuM_CheckWakeupHook</code>. Up to R20-11 the received PNC bits did not reach ComM through <code>Nm_PncBitVectorRxIndication</code> and <code class="term">ComM_Nm_UpdateERA</code>: CanNm computed EIRA and ERA itself and ComM read them from COM signals (<a href="0053-pnc-through-com-signals.html">lesson 53</a>). Because NmIf then had no partial networking of its own, the gateway could also be an NM coordinator; the passive startup on body CAN then became a network request, as in the variant above. In 4.4.0 and R20-11 CanIf calls <code>CanNm_RxIndication</code> directly; the LSduR between them exists from R24-11.</p>
+<p>The wakeup and validation chain is the same in 4.4.0 and R20-11, with one difference in the ISR: there <code>EcuM_CheckWakeup</code> was itself the integrator's callout; from R21-11 it is an EcuM function that calls the callout <code>EcuM_CheckWakeupHook</code>. Up to R20-11 the received PNC bits did not reach ComM through <code>Nm_PncBitVectorRxIndication</code> and <code class="term">ComM_Nm_UpdateERA</code>: CanNm computed EIRA and ERA itself and ComM read them from COM signals (<a href="0053-pnc-through-com-signals.html">lesson 57</a>). Because NmIf then had no partial networking of its own, the gateway could also be an NM coordinator; the passive startup on body CAN then became a network request, as in the variant above. In 4.4.0 and R20-11 CanIf calls <code>CanNm_RxIndication</code> directly; the LSduR between them exists from R24-11.</p>
 </div>
 
 <div class="note">
@@ -84,9 +84,9 @@ Sequence.create(document.getElementById('seq'), {
   focus: ['EcuM', 'ComM', 'NmIf'],
   steps: pad([
     { ctx: 'ECU in HALT: no code runs', from: 'Door ECU', to: 'Can/CanTrcv', call: 'NM PDU 0x21, byte 2 = 0x01 (PNC 16)',
-      text: 'The Door ECU wakes body CAN and sends its NM PDU with the bit of PNC Comfort. The gateway\'s transceiver compares the frame with its configured wakeup frame: PNC 16 is one of its PNCs, so it raises a wakeup interrupt (<a href="0043-selective-wakeup-in-the-transceiver.html">lesson 43</a>). The controller sleeps; nobody receives this frame.' },
+      text: 'The Door ECU wakes body CAN and sends its NM PDU with the bit of PNC Comfort. The gateway\'s transceiver compares the frame with its configured wakeup frame: PNC 16 is one of its PNCs, so it raises a wakeup interrupt (<a href="0043-selective-wakeup-in-the-transceiver.html">lesson 46</a>). The controller sleeps; nobody receives this frame.' },
     { ctx: 'wakeup interrupt (ISR)', from: 'Callouts', to: 'EcuM', call: 'EcuM_CheckWakeup(' + W + ')',
-      text: 'The integrator\'s wakeup ISR calls <code>EcuM_CheckWakeup</code> (<a href="0030-sleep-halt-and-poll.html">lesson 30</a>).' },
+      text: 'The integrator\'s wakeup ISR calls <code>EcuM_CheckWakeup</code> (<a href="0030-sleep-halt-and-poll.html">lesson 33</a>).' },
     { from: 'EcuM', to: 'Callouts', call: 'EcuM_CheckWakeupHook(' + W + ')',
       text: 'EcuM calls the integrator\'s hook, which asks the drivers of that wakeup source.' },
     { from: 'Callouts', to: 'CanIf', call: 'CanIf_CheckWakeup(' + W + ')',
@@ -94,7 +94,7 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'CanIf', to: 'Can/CanTrcv', call: 'CanTrcv_CheckWakeup(0)',
       text: '... by asking the transceiver driver of body CAN.' },
     { from: 'Can/CanTrcv', to: 'EcuM', call: 'EcuM_SetWakeupEvent(' + W + ')',
-      text: 'CanTrcv confirms its wakeup and reports the configured wakeup source. The event is pending; EcuM starts its validation timeout (<a href="0033-wakeup-sources-and-their-states.html">lesson 33</a>).' },
+      text: 'CanTrcv confirms its wakeup and reports the configured wakeup source. The event is pending; EcuM starts its validation timeout (<a href="0033-wakeup-sources-and-their-states.html">lesson 36</a>).' },
     { ctx: 'WakeupRestart sequence', from: 'EcuM', note: 'normal MCU mode, EcuM_DisableWakeupSources, EcuM_AL_DriverRestart',
       text: 'EcuM leaves HALT: it restores the normal MCU mode, disarms the source that fired, re-initializes the drivers that need it and releases its OS resource. The scheduler runs again.' },
     { from: 'EcuM', to: 'BswM', call: 'E_OK', ret: true,
@@ -104,7 +104,7 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'EcuM', to: 'Callouts', call: 'EcuM_StartWakeupSources(' + W + ')',
       text: 'The source needs validation, so EcuM calls the integrator\'s callout to start it ...' },
     { from: 'Callouts', to: 'CanSM', call: 'CanSM_StartWakeupSource(BodyCan)',
-      text: '... which calls CanSM. In its main function CanSM sets the transceiver to normal, stops the controller and starts it, so that the next frame can be received. Stopping the controller sets the PDU mode of CanIf to receive only (CANIF_TX_OFFLINE) (<a href="0035-can-wakeup-end-to-end.html">lesson 35</a>).' },
+      text: '... which calls CanSM. In its main function CanSM sets the transceiver to normal, stops the controller and starts it, so that the next frame can be received. Stopping the controller sets the PDU mode of CanIf to receive only (CANIF_TX_OFFLINE) (<a href="0035-can-wakeup-end-to-end.html">lesson 38</a>).' },
     { ctx: 'CAN driver: frame received', from: 'Can/CanTrcv', to: 'CanIf', call: 'CanIf_RxIndication(NM PDU 0x21)',
       text: 'The Door ECU sends its NM PDU again, one Message Cycle Time later. Now the controller is started and the CAN driver reports the frame.' },
     { from: 'CanIf', note: 'first valid reception since the wakeup stored',
@@ -114,11 +114,11 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'CanNm', to: 'NmIf', call: 'Nm_NetworkStartIndication(BodyCan)',
       text: '... which NmIf passes on to ComM ...' },
     { from: 'NmIf', to: 'ComM', call: 'ComM_Nm_NetworkStartIndication(BodyCan)',
-      text: '... but ComM acts on it only while communication is allowed. BswM withdrew that before the sleep (<a href="0049-going-to-sleep.html">lesson 49</a>), so the indication has no effect; the channel will start through the validated wakeup.' },
+      text: '... but ComM acts on it only while communication is allowed. BswM withdrew that before the sleep (<a href="0049-going-to-sleep.html">lesson 52</a>), so the indication has no effect; the channel will start through the validated wakeup.' },
     { ctx: 'EcuM_MainFunction: WakeupValidation', from: 'EcuM', to: 'Callouts', call: 'EcuM_CheckValidation(' + W + ')',
       text: 'While the wakeup is pending and the validation timeout runs, EcuM calls the integrator\'s validation callout in each main function ...' },
     { from: 'Callouts', to: 'CanIf', call: 'CanIf_CheckValidation(' + W + ')',
-      text: '... which asks CanIf (<a href="0034-wakeup-validation.html">lesson 34</a>).' },
+      text: '... which asks CanIf (<a href="0034-wakeup-validation.html">lesson 37</a>).' },
     { from: 'CanIf', to: 'EcuM', call: 'EcuM_ValidateWakeupEvent(' + W + ')',
       text: 'A message has arrived since the wakeup, so CanIf validates it. EcuM stops the validation timeout.' },
     { from: 'EcuM', to: 'ComM', call: 'ComM_EcuM_WakeUpIndication(BodyCan)',
@@ -132,7 +132,7 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'ComM', to: 'CanSM', call: 'CanSM_RequestComMode(BodyCan, COMM_FULL_COMMUNICATION)',
       text: '... and ComM requests the mode from CanSM.' },
     { from: 'ComM', to: 'NmIf', call: 'Nm_PassiveStartUp(BodyCan)',
-      text: 'The channel enters COMM_FULL_COM_NETWORK_REQUESTED, and because EcuM indicated a wakeup, ComM starts NM passively instead of requesting the network (<a href="0036-passive-and-active-startup.html">lesson 36</a>).' },
+      text: 'The channel enters COMM_FULL_COM_NETWORK_REQUESTED, and because EcuM indicated a wakeup, ComM starts NM passively instead of requesting the network (<a href="0036-passive-and-active-startup.html">lesson 39</a>).' },
     { from: 'NmIf', to: 'CanNm', call: 'CanNm_PassiveStartUp(BodyCan)',
       text: 'NmIf passes the passive startup on unchanged. The gateway uses partial networking in NmIf, so in R25-11 it has no NM coordinator (<a href="0003-the-example-ecu.html">lesson 3</a>) that could turn the call into a network request.' },
     { from: 'ComM', note: 'no user needs BodyCan → COMM_FULL_COM_READY_SLEEP',
@@ -150,7 +150,7 @@ Sequence.create(document.getElementById('seq'), {
     { ctx: 'CanSM_MainFunction', from: 'CanSM', to: 'CanIf', call: 'CanIf_SetPduMode(0, CANIF_ONLINE)',
       text: 'CanSM leaves its wakeup validation state for CANSM_BSM_S_PRE_FULLCOM; the controller is already started from the validation. Entering full communication, it sets CanIf online. Until now the PDU mode was receive only (since the controller was stopped for the validation), so the gateway could receive but not send.' },
     { from: 'CanSM', to: 'ComM', call: 'ComM_CanSM_ModeIndication(BodyCan, COMM_FULL_COMMUNICATION)',
-      text: 'CanSM reports full communication to ComM, then to BswM (not drawn). ComM passes the mode on to BswM, whose rule starts the I-PDU groups of body CAN, as in <a href="0047-power-on-to-full-communication.html">lesson 47</a>.' },
+      text: 'CanSM reports full communication to ComM, then to BswM (not drawn). ComM passes the mode on to BswM, whose rule starts the I-PDU groups of body CAN, as in <a href="0047-power-on-to-full-communication.html">lesson 50</a>.' },
     { ctx: 'CAN driver: NM PDU received', from: 'Can/CanTrcv', to: 'CanIf', call: 'CanIf_RxIndication(NM PDU 0x21)',
       text: 'The next NM PDU of the Door ECU arrives, and CanIf is online now.' },
     { from: 'CanIf', to: 'CanNm', call: 'LSduR → CanNm_RxIndication(NM PDU 0x21)',
@@ -158,7 +158,7 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'CanNm', to: 'NmIf', call: 'Nm_PncBitVectorRxIndication(BodyCan, 0x01, &relevant)',
       text: 'The Partial Network Information Bit is set, so CanNm extracts the PNC bit vector at byte 2 and passes it to NmIf.' },
     { from: 'NmIf', note: 'filter mask passes PNC 16: ERA of BodyCan and EIRA set',
-      text: 'NmIf applies the PNC filter mask: PNC 16 is relevant, so it stores it as requested in the ERA of <code>BodyCan</code> and in the EIRA, and restarts their reset timers (<a href="0042-eira-and-era.html">lesson 42</a>). The relevant flag tells CanNm to keep processing the PDU.' },
+      text: 'NmIf applies the PNC filter mask: PNC 16 is relevant, so it stores it as requested in the ERA of <code>BodyCan</code> and in the EIRA, and restarts their reset timers (<a href="0042-eira-and-era.html">lesson 45</a>). The relevant flag tells CanNm to keep processing the PDU.' },
     { ctx: 'NmIf: ERA and EIRA changed', from: 'NmIf', to: 'ComM', call: 'ComM_Nm_UpdateERA(BodyCan, ERA = 0x01)',
       text: 'NmIf forwards each change: the ERA of body CAN ...' },
     { from: 'NmIf', to: 'ComM', call: 'ComM_Nm_UpdateEIRA(EIRA = 0x01)',
@@ -170,7 +170,7 @@ Sequence.create(document.getElementById('seq'), {
     { from: 'ComM', to: 'NmIf', call: 'Nm_UpdateIRA(BodyCan, IRA = 0x01)',
       text: 'Body CAN is an active channel of the gateway, so ComM sets the Comfort bit in its IRA: the gateway now requests PNC 16 in its own NM PDUs on body CAN.' },
     { from: 'ComM', to: 'NmIf', call: 'Nm_UpdateIRA(Eth, IRA = 0x01)',
-      text: 'The request came in on an active channel, so ComM also sets the bit for <code>Eth</code>, whatever its gateway type (<a href="0044-the-pnc-gateway.html">lesson 44</a>).' },
+      text: 'The request came in on an active channel, so ComM also sets the bit for <code>Eth</code>, whatever its gateway type (<a href="0044-the-pnc-gateway.html">lesson 47</a>).' },
     { from: 'ComM', note: 'BodyCan: COMM_FULL_COM_READY_SLEEP → COMM_FULL_COM_NETWORK_REQUESTED',
       text: 'Entering COMM_PNC_REQUESTED requests full communication on all channels of Comfort, which counts like a user request. BodyCan goes back to COMM_FULL_COM_NETWORK_REQUESTED ...' },
     { from: 'ComM', to: 'NmIf', call: 'Nm_NetworkRequest(BodyCan)',

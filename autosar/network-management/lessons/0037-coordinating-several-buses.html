@@ -28,7 +28,7 @@
 <p class="lede">The body <span class="term">gateway</span> sits on three buses. Its <span class="term">NM coordinator</span> keeps all of them awake as long as anyone needs any one of them, and only then lets them go to sleep together.</p>
 
 <div class="warn">
-<p><strong>A different configuration of the gateway.</strong> Lessons 37 to 39 show the body gateway configured <em>without</em> partial networking in NmIf, for example in a project that does not use PNCs, or in an older release. In R25-11 an NmIf supports either the NM coordinator or partial networking, not both, so the gateway of lesson 3, which uses partial networking in NmIf, has no NM coordinator.</p>
+<p><strong>A different configuration of the gateway.</strong> Lessons 40 to 42 show the body gateway configured <em>without</em> partial networking in NmIf, for example in a project that does not use PNCs, or in an older release. In R25-11 an NmIf supports either the NM coordinator or partial networking, not both, so the gateway of lesson 3, which uses partial networking in NmIf, has no NM coordinator.</p>
 </div>
 
 <p>Up to now every <span class="term">bus</span> decided on its own when it may sleep. This lesson shows what changes when an ECU on several buses ties them together, and where in <span class="term">NmIf</span> that happens.</p>
@@ -77,7 +77,7 @@
 <li>An ECU may have several coordination clusters; each one is coordinated independently.</li>
 <li>Each bus belongs to at most one cluster. A bus in no cluster is not coordinated: NmIf forwards ComM's requests for it unchanged.</li>
 <li>A bus in a cluster is a <span class="term">coordinated channel</span> (a channel that the NM coordinator keeps awake and shuts down together with the other channels of its cluster). Its bus NM must be able to send <span class="term">NM PDU</span>s, so a bus NM in <span class="term">passive mode</span> cannot be coordinated.</li>
-<li>Several coordinators may sit on the same bus, for example two gateways in a chain. Lesson 39 shows how they agree.</li>
+<li>Several coordinators may sit on the same bus, for example two gateways in a chain. Lesson 42 shows how they agree.</li>
 <li>A bus whose sleep this ECU alone decides, such as a LIN bus where the ECU is the master, can be configured as a sleep master: the coordinator treats it as ready to sleep at all times.</li>
 </ul>
 <p>In the example all three channels, <code>BodyCan</code>, <code>ChassisCan</code> and <code>Eth</code>, form one cluster.</p>
@@ -116,7 +116,7 @@
 </div>
 
 <h2>What the coordinator does not do</h2>
-<p>The coordinator only keeps <em>awake</em> buses awake. A bus of the cluster that is already in <span class="term">Bus-Sleep Mode</span> is watched, but the coordinator does not wake it up. Waking buses is the job of <span class="term">ComM</span>: when a bus wakes up, ComM decides whether the other buses of the cluster are started as well. Lesson 39 comes back to this.</p>
+<p>The coordinator only keeps <em>awake</em> buses awake. A bus of the cluster that is already in <span class="term">Bus-Sleep Mode</span> is watched, but the coordinator does not wake it up. Waking buses is the job of <span class="term">ComM</span>: when a bus wakes up, ComM decides whether the other buses of the cluster are started as well. Lesson 42 comes back to this.</p>
 <p>The other half of the job, letting the buses go to sleep together once nobody needs any of them, is the <span class="term">coordinated shutdown</span> (the coordinator releases the buses one by one with calculated delays so that they reach Bus-Sleep Mode at the same moment). It is the topic of the next lesson.</p>
 
 <div class="older">

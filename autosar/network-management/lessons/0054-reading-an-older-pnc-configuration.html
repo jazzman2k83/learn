@@ -30,7 +30,7 @@
 
 <div class="warn"><p><strong>Releases on this page: 4.4.0 to R20-11</strong> (the names were checked in the configuration chapters of both). The last column of the mapping table gives the R25-11 names. R21-11 still has the old parameters, marked obsolete; R22-11 removes them.</p></div>
 
-<p>This lesson lists the containers and parameters of the old path module by module, fills them in for PNC Comfort (16) of the example gateway, and maps each of them to its R25-11 counterpart in <span class="term">NmIf</span>. The path itself is explained in lesson 53.</p>
+<p>This lesson lists the containers and parameters of the old path module by module, fills them in for PNC Comfort (16) of the example gateway, and maps each of them to its R25-11 counterpart in <span class="term">NmIf</span>. The path itself is explained in lesson 57.</p>
 
 <h2>Where to look</h2>
 <div class="trees">
@@ -98,7 +98,7 @@
 <tr><td>CanNm</td><td><code>CanNmGlobalPnSupport</code>, <code>CanNmPnEiraCalcEnabled</code>, <code>CanNmComUserDataSupport</code></td><td>true</td><td>PN handling, EIRA, user data from COM</td></tr>
 <tr><td>CanNm</td><td><code>CanNmPnInfoOffset</code> / <code>CanNmPnInfoLength</code></td><td>2 / 1</td><td>PNC bit vector in byte 2 of the NM PDU</td></tr>
 <tr><td>CanNm</td><td><code>CanNmPnFilterMaskByte</code>: <code>…Index</code> / <code>…Value</code></td><td>0 / 0x03</td><td>Comfort (bit 0) and Lighting (bit 1) are relevant on body CAN</td></tr>
-<tr><td>CanNm</td><td><code>CanNmPnResetTime</code></td><td>longer than the message cycle time</td><td>lesson 42</td></tr>
+<tr><td>CanNm</td><td><code>CanNmPnResetTime</code></td><td>longer than the message cycle time</td><td>lesson 45</td></tr>
 <tr><td>CanNm</td><td><code>CanNmPnEiraRxNSduRef</code></td><td>→ Pdu <code>EiraCan</code></td><td>the PDU that PduR routes to COM</td></tr>
 <tr><td>CanNm</td><td><code>CanNmChannelConfig</code> BodyCan: <code>CanNmPnEnabled</code></td><td>true</td><td>body CAN uses partial networking</td></tr>
 <tr><td>UdpNm</td><td><code>UdpNmPnInfoOffset</code> / <code>UdpNmPnInfoLength</code>, filter mask byte 0</td><td>2 / 1, 0x01</td><td>only Comfort is relevant on Ethernet</td></tr>
